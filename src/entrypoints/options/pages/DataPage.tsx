@@ -7,7 +7,19 @@ import { cn } from '~/lib/cn';
 import { SectionHeader } from '~/ui/components/SectionHeader';
 import { ResultBanner } from '~/ui/components/ResultBanner';
 import { useT } from '~/i18n';
-import { exportAppData, importAppData } from '~/storage/transfer';
+import {
+  compareProviders, defaultChoices, exportAppData, ImportError, mergeAppData, providersNeedingKey,
+  readImportFile, replaceAppData, type ImportedFile, type MergeChoices, type ProviderComparison,
+} from '~/storage/transfer';
+import { PROVIDERS } from '~/core/providers/registry';
+import type { AppData } from '~/storage/schema';
+import { ImportReview } from './ImportReview';
+
+interface Review {
+  file: ImportedFile;
+  comparisons: ProviderComparison[];
+  choices: MergeChoices;
+}
 
 /** Taking every setting out to a file, and putting one back. */
 export function DataPage() {
@@ -17,10 +29,12 @@ export function DataPage() {
   const t = useT();
   const [includeKeys, setIncludeKeys] = useState(false);
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const appVersion = chrome.runtime.getManifest().version;
 
   function handleExport() {
-    const file = exportAppData(data, { includeKeys }, Date.now());
+    const file = exportAppData(data, { includeKeys }, Date.now(), appVersion);
     const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -30,21 +44,56 @@ export function DataPage() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  /** Read the file and show what it would bring in; nothing changes until the reader decides. */
   async function handleImportFile(e: Event) {
     const input = e.target as HTMLInputElement;
     const f = input.files?.[0];
     if (!f) return;
+    setImportMsg(null);
     try {
-      const parsed: unknown = JSON.parse(await f.text());
-      const next = importAppData(parsed);
-      await replaceAll(next);
-      setImportMsg({ ok: true, text: t('importSuccess') });
-      setTimeout(() => setImportMsg(null), 4000);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(await f.text());
+      } catch {
+        throw new ImportError('invalid', 'Not JSON');
+      }
+      const file = readImportFile(parsed, appVersion);
+      const comparisons = compareProviders(data, file.data);
+      setReview({ file, comparisons, choices: defaultChoices(comparisons) });
     } catch (err) {
-      setImportMsg({ ok: false, text: `${t('importFailed')}: ${(err as Error).message}` });
+      setReview(null);
+      setImportMsg({ ok: false, text: `${t('importFailed')}: ${importErrorText(err)}` });
     } finally {
       input.value = ''; // allow re-importing the same file
     }
+  }
+
+  function importErrorText(err: unknown): string {
+    if (err instanceof ImportError && err.code === 'newer') {
+      return t('importErrorNewer').replace('{version}', () => err.fileVersion ?? '');
+    }
+    if (err instanceof ImportError && err.code === 'empty') return t('importErrorEmpty');
+    return t('importErrorInvalid');
+  }
+
+  /** Build the result and store it; either step failing says so rather than nothing. */
+  async function applyImport(build: () => AppData) {
+    setReview(null);
+    let next: AppData;
+    try {
+      next = build();
+      await replaceAll(next);
+    } catch (err) {
+      console.error('[BrowserTranslate] import failed:', err);
+      setImportMsg({ ok: false, text: `${t('importFailed')}: ${importErrorText(err)}` });
+      return;
+    }
+    const missing = providersNeedingKey(next).map((id) => PROVIDERS[id].label);
+    setImportMsg({
+      ok: true,
+      text: missing.length ? t('importNeedsKeys').replace('{names}', () => missing.join(', ')) : t('importSuccess'),
+    });
+    if (!missing.length) setTimeout(() => setImportMsg(null), 4000);
   }
 
   const ttl = data.settings.cacheTTLDays;
@@ -89,6 +138,17 @@ export function DataPage() {
           class="hidden"
           onChange={handleImportFile}
         />
+        {review && (
+          <ImportReview
+            file={review.file}
+            comparisons={review.comparisons}
+            choices={review.choices}
+            onChoicesChange={(choices) => setReview({ ...review, choices })}
+            onMerge={() => void applyImport(() => mergeAppData(data, review.file.data, review.choices))}
+            onReplace={() => void applyImport(() => replaceAppData(data, review.file.data))}
+            onCancel={() => setReview(null)}
+          />
+        )}
         {importMsg && <div class="mt-3"><ResultBanner ok={importMsg.ok} text={importMsg.text} /></div>}
       </section>
     </div>

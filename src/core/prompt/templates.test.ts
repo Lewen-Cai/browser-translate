@@ -3,7 +3,7 @@ import { DEFAULT_STYLE_PROMPT } from './style';
 import { defaultPromptSettings, normalizePromptSettings, resolveBasePrompt, MAX_PROMPT_LENGTH } from './templates';
 import { createDefaultAppData } from '~/storage/defaults';
 import { migrateAppData } from '~/storage/migrations';
-import { exportAppData, importAppData } from '~/storage/transfer';
+import { exportAppData, readImportFile } from '~/storage/transfer';
 import { computeCacheKey } from '~/core/cache/key';
 import { autoSystemPrompt } from '~/core/dictionary/prompt';
 import { batchSystemPrompt } from '~/core/batch/prompt';
@@ -42,8 +42,8 @@ describe('base prompt templates', () => {
   it('round trips the active template and literal prompt text through settings export', () => {
     const data = createDefaultAppData();
     data.settings.prompts = { activeId: template.id, templates: [template] };
-    const file = exportAppData(data, { includeKeys: false }, 1);
-    expect(importAppData(JSON.parse(JSON.stringify(file))).settings.prompts).toEqual(data.settings.prompts);
+    const file = exportAppData(data, { includeKeys: false }, 1, '0.2.4');
+    expect(readImportFile(JSON.parse(JSON.stringify(file)), '0.2.4').data.settings.prompts).toEqual(data.settings.prompts);
   });
 
   it('isolates effective prompts, surfaces and regions in the cache', async () => {

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { exportAppData, importAppData, EXPORT_FORMAT, ImportError } from './transfer';
+import {
+  exportAppData, readImportFile, EXPORT_FORMAT, ImportError,
+  compareProviders, defaultChoices, mergeAppData, replaceAppData, providersNeedingKey,
+} from './transfer';
+
+const CURRENT = '0.2.4';
+const importAppData = (parsed: unknown) => readImportFile(parsed, CURRENT).data;
 import { createDefaultAppData } from './defaults';
 import type { AppData } from './schema';
 
@@ -30,7 +36,7 @@ function sample(): AppData {
 
 describe('exportAppData', () => {
   it('strips every key by default, from every provider', () => {
-    const file = exportAppData(sample(), { includeKeys: false }, 123);
+    const file = exportAppData(sample(), { includeKeys: false }, 123, CURRENT);
     expect(file.format).toBe(EXPORT_FORMAT);
     expect(file.exportedAt).toBe(123);
     expect(file.data.providers.openai.apiKey).toBe('');
@@ -41,14 +47,14 @@ describe('exportAppData', () => {
   });
 
   it('keeps keys when includeKeys is true', () => {
-    const file = exportAppData(sample(), { includeKeys: true }, 123);
+    const file = exportAppData(sample(), { includeKeys: true }, 123, CURRENT);
     expect(file.data.providers.openai.apiKey).toBe('sk-openai');
     expect(file.data.providers.anthropic.apiKey).toBe('sk-ant');
   });
 
   it('does not mutate the store it exported from', () => {
     const data = sample();
-    exportAppData(data, { includeKeys: false }, 123);
+    exportAppData(data, { includeKeys: false }, 123, CURRENT);
     expect(data.providers.openai.apiKey).toBe('sk-openai');
   });
 });
@@ -76,7 +82,7 @@ describe('importAppData', () => {
   });
 
   it('round-trips providers, routing and settings', () => {
-    const exported = exportAppData(sample(), { includeKeys: true }, 123);
+    const exported = exportAppData(sample(), { includeKeys: true }, 123, CURRENT);
     const imported = importAppData(JSON.parse(JSON.stringify(exported)));
     expect(imported.settings.targetLanguage).toBe('en-US');
     expect(imported.settings.engines).toEqual({
@@ -133,5 +139,172 @@ describe('importAppData', () => {
     expect(imported.settings.engines.selection).toEqual({ provider: 'deepseek', model: 'deepseek-chat' });
     expect('api' in imported).toBe(false);
     expect('promptTemplates' in imported).toBe(false);
+  });
+});
+
+describe('versions', () => {
+  it('writes the version of the extension that exported the file', () => {
+    const file = exportAppData(sample(), { includeKeys: false }, 1, '0.2.4');
+    expect(file.appVersion).toBe('0.2.4');
+    // No format number: v0.2.3 and earlier accept only `version: 1`, so they
+    // turn this file away rather than read what they do not know.
+    expect('version' in file).toBe(false);
+  });
+
+  it('reads a file from v0.2.3 or earlier, which carries no app version', () => {
+    const read = readImportFile({ format: EXPORT_FORMAT, version: 1, exportedAt: 5, data: {} }, CURRENT);
+    expect(read.appVersion).toBeNull();
+    expect(read.exportedAt).toBe(5);
+  });
+
+  it('reads a file from this version or an older one', () => {
+    for (const v of ['0.2.4', '0.2.3', '0.1.0']) {
+      expect(readImportFile({ format: EXPORT_FORMAT, appVersion: v, exportedAt: 1, data: {} }, CURRENT).appVersion).toBe(v);
+    }
+  });
+
+  it('refuses a file from a newer version, and says which', () => {
+    const attempt = () => readImportFile({ format: EXPORT_FORMAT, appVersion: '0.2.5', exportedAt: 1, data: {} }, CURRENT);
+    expect(attempt).toThrow(ImportError);
+    try { attempt(); } catch (e) {
+      expect((e as ImportError).code).toBe('newer');
+      expect((e as ImportError).fileVersion).toBe('0.2.5');
+    }
+  });
+
+  it('refuses a version it cannot read', () => {
+    expect(() => readImportFile({ format: EXPORT_FORMAT, appVersion: 'banana', data: {} }, CURRENT)).toThrow(ImportError);
+  });
+});
+
+describe('merging', () => {
+  /** What is set up now: a local server only. */
+  function current(): AppData {
+    const d = createDefaultAppData();
+    d.providers.local = {
+      baseUrl: 'http://192.168.1.20:8080/v1', apiKey: 'sk-local', model: 'qwen', models: ['qwen'], enabled: true,
+    };
+    d.settings.targetLanguage = 'zh-CN';
+    d.settings.uiLanguage = 'zh-CN';
+    return d;
+  }
+
+  /** An older export: DeepSeek, a different local server, its own settings, no keys. */
+  function fromFile(): AppData {
+    const d = sample();
+    d.providers.deepseek = {
+      baseUrl: 'https://api.deepseek.com/v1', apiKey: '', model: 'deepseek-chat', models: ['deepseek-chat'], enabled: true,
+    };
+    d.providers.openai.apiKey = '';
+    d.providers.anthropic.apiKey = '';
+    d.providers.local = {
+      baseUrl: 'http://127.0.0.1:11434/v1', apiKey: '', model: 'qwen3', models: ['qwen3'], enabled: true,
+    };
+    d.settings.uiLanguage = 'en';
+    return d;
+  }
+
+  it('sorts what the file has set up into new, same and conflicting', () => {
+    const cmp = compareProviders(current(), fromFile());
+    const status = Object.fromEntries(cmp.map((c) => [c.id, c.status]));
+    expect(status.deepseek).toBe('new');
+    expect(status.openai).toBe('new');
+    expect(status.local).toBe('conflict');
+    // Untouched rows in the file are not offered at all.
+    expect(status.mistral).toBeUndefined();
+  });
+
+  it('calls a row exported without its key the same as the one it came from', () => {
+    const now = current();
+    const file = structuredClone(now);
+    file.providers.local.apiKey = '';
+    expect(compareProviders(now, file).find((c) => c.id === 'local')?.status).toBe('same');
+  });
+
+  it('brings in new providers and keeps the current one by default', () => {
+    const now = current();
+    const file = fromFile();
+    const merged = mergeAppData(now, file, defaultChoices(compareProviders(now, file)));
+    expect(merged.providers.deepseek.model).toBe('deepseek-chat');
+    expect(merged.providers.local).toEqual(now.providers.local);
+  });
+
+  it("takes the file's row for a conflict when chosen", () => {
+    const now = current();
+    const file = fromFile();
+    const choices = defaultChoices(compareProviders(now, file));
+    choices.providers.local = 'file';
+    expect(mergeAppData(now, file, choices).providers.local.baseUrl).toBe('http://127.0.0.1:11434/v1');
+  });
+
+  it('leaves out a new provider that was unticked', () => {
+    const now = current();
+    const file = fromFile();
+    const choices = defaultChoices(compareProviders(now, file));
+    choices.providers.deepseek = 'current';
+    expect(mergeAppData(now, file, choices).providers.deepseek.enabled).toBe(false);
+  });
+
+  it('brings the other settings over, or not, but never the interface language', () => {
+    const now = current();
+    const file = fromFile();
+    const choices = defaultChoices(compareProviders(now, file));
+    const merged = mergeAppData(now, file, choices);
+    expect(merged.settings.targetLanguage).toBe('en-US');
+    expect(merged.settings.uiLanguage).toBe('zh-CN');
+    const kept = mergeAppData(now, file, { ...choices, settings: false });
+    expect(kept.settings.targetLanguage).toBe('zh-CN');
+  });
+
+  it("keeps a working engine rather than take the file's for a provider not brought in", () => {
+    const now = current();
+    now.settings.engines = { selection: { provider: 'local', model: 'qwen' }, fullPage: null, subtitle: null };
+    const file = fromFile();
+    file.settings.engines = {
+      selection: { provider: 'openai', model: 'gpt-4o' },
+      fullPage: { provider: 'deepseek', model: 'deepseek-chat' },
+      subtitle: { provider: 'local', model: 'qwen3' },
+    };
+    const choices = defaultChoices(compareProviders(now, file));
+    choices.providers.openai = 'current'; // left out
+    const merged = mergeAppData(now, file, choices);
+    // OpenAI was not brought in: selection keeps the engine it had.
+    expect(merged.settings.engines.selection).toEqual({ provider: 'local', model: 'qwen' });
+    // DeepSeek was: full-page takes the file's choice.
+    expect(merged.settings.engines.fullPage).toEqual({ provider: 'deepseek', model: 'deepseek-chat' });
+    // The kept local row has no qwen3: subtitles keep what they had (nothing).
+    expect(merged.settings.engines.subtitle).toBeNull();
+  });
+
+  it('keeps the current key when the file has none for the same server', () => {
+    const now = current();
+    const file = fromFile();
+    file.providers.local = { ...now.providers.local, apiKey: '', model: 'other', models: ['other'] };
+    const choices = defaultChoices(compareProviders(now, file));
+    choices.providers.local = 'file';
+    const merged = mergeAppData(now, file, choices);
+    expect(merged.providers.local.model).toBe('other');
+    expect(merged.providers.local.apiKey).toBe('sk-local');
+  });
+
+  it('replaces everything but the interface language and the keys the file lacks', () => {
+    const now = current();
+    const file = fromFile();
+    file.providers.local = { ...now.providers.local, apiKey: '' };
+    const replaced = replaceAppData(now, file);
+    expect(replaced.settings.targetLanguage).toBe('en-US');
+    expect(replaced.settings.uiLanguage).toBe('zh-CN');
+    expect(replaced.providers.deepseek.model).toBe('deepseek-chat');
+    expect(replaced.providers.local.apiKey).toBe('sk-local');
+  });
+
+  it('lists the providers left without a key they need', () => {
+    const now = current();
+    const file = fromFile();
+    const merged = mergeAppData(now, file, defaultChoices(compareProviders(now, file)));
+    const missing = providersNeedingKey(merged);
+    expect(missing).toEqual(expect.arrayContaining(['deepseek', 'openai', 'anthropic']));
+    // A local server may run without a key.
+    expect(missing).not.toContain('local');
   });
 });
