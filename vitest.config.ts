@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [preact()],
   resolve: {
     alias: {
-      '~': path.resolve(__dirname, 'src'),
+      '~': path.resolve(import.meta.dirname, 'src'),
       // Zustand's entry imports React, and anything that reaches the store —
       // `~/i18n` does, for its hook — drags that in. The extension build
       // already maps it to Preact's compat layer via WXT's Preact module; the

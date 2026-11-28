@@ -8,7 +8,9 @@
       "~/*": ["./src/*"]
     },
     "jsx": "preserve",
-    "jsxImportSource": "preact"
+    "jsxImportSource": "preact",
+    // TypeScript 6 no longer loads every @types package by default.
+    "types": ["chrome"]
   },
   "include": ["src/**/*", "wxt.config.ts", ".wxt/wxt.d.ts"]
 }

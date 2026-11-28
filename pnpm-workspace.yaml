@@ -12,10 +12,3 @@ allowBuilds:
 # installed within hours of being published; they are usually pulled long
 # before seven days are up. In minutes.
 minimumReleaseAge: 10080
-
-# Transitive dependencies still pulled in at vulnerable versions (pnpm audit,
-# 2026-11-09), forced to their patched releases. Neither ships in the
-# extension; both only run during the build.
-overrides:
-  browserslist: ^4.28.7
-  baseline-browser-mapping: ^2.11.0
