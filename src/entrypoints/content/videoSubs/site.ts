@@ -1,6 +1,17 @@
 import type { Cue } from '~/core/subtitles/types';
 
 /**
+ * The site never sent the transcript. Not the same as "no captions": the
+ * captions exist, and asking again later may well work.
+ */
+export class TranscriptTimeoutError extends Error {
+  constructor() {
+    super('transcript timeout');
+    this.name = 'TranscriptTimeoutError';
+  }
+}
+
+/**
  * What one video site looks like to the subtitle translator.
  *
  * Everything the translator does — draw two lines over the picture, keep them
@@ -37,8 +48,34 @@ export interface SubtitleSite {
   mediaKey(): string;
   /** Whether this page has anything worth offering to translate. */
   probe(): Promise<SiteProbe>;
+  /**
+   * The caption tracks the reader can choose the source from, and the one that
+   * would be used. Only sites with more than one track to offer implement it.
+   */
+  listSources?(options: TranscriptOptions): Promise<SourceChoice | null>;
   /** The cues for the current media, once the reader has asked for them. */
-  fetchTranscript(): Promise<Cue[]>;
+  fetchTranscript(options?: TranscriptOptions): Promise<Cue[]>;
+}
+
+export interface TranscriptOptions {
+  /** A source the reader picked, by `SourceTrack.id`. Ignored if it is gone. */
+  sourceId?: string;
+  /** The language being translated into, so it is not chosen as the source. */
+  targetLang?: string;
+}
+
+export interface SourceTrack {
+  id: string;
+  /** The site's own name for the track, already in the viewer's language. */
+  label: string;
+  /** In the language the video is spoken in. */
+  original: boolean;
+}
+
+export interface SourceChoice {
+  tracks: SourceTrack[];
+  /** The id of the track a transcript would be fetched from. */
+  selected: string;
 }
 
 export interface SiteSelectors {
@@ -96,11 +133,9 @@ export type SiteProbe =
   /**
    * Could not tell without going and getting the transcript, which is not
    * something to do before anyone has asked. The toggle is offered and the
-   * answer comes when it is pressed. `hint` is what to say if that fails: a
-   * site may know the likeliest reason, and "turn captions on first" is a far
-   * better message than "it did not work".
+   * answer comes when it is pressed.
    */
-  | { kind: 'unknown'; hint?: 'enableCaptions' };
+  | { kind: 'unknown' };
 
 /** The adapter for this page, or null where we have nothing to offer. */
 export function siteFor(

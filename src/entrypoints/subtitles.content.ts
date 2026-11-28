@@ -1,6 +1,8 @@
 import { createVideoSubTranslator, type VideoSubTranslator } from './content/videoSubs';
 import { subtitleSiteFor } from './content/videoSubs/sites';
 import type { SubtitleSite } from './content/videoSubs/site';
+import { removeSubsButton } from './content/videoSubs/button';
+import { detached, extensionAlive } from './content/extensionContext';
 import { StorageClient } from '~/storage/client';
 import {
   DEFAULT_SUBTITLE_POSITION,
@@ -119,23 +121,27 @@ export default defineContentScript({
         getPosition: () => subtitlePosition,
         setPosition: (next) => {
           subtitlePosition = next;
-          void client.patchSettings({ subtitlePosition: next });
+          detached(client.patchSettings({ subtitlePosition: next }));
         },
         getStyle: () => subtitleStyle,
         setStyle: (next) => {
           subtitleStyle = next;
-          void client.patchSettings({ subtitleStyle: next });
+          detached(client.patchSettings({ subtitleStyle: next }));
         },
         strings: {
           titleOff: t('ytSubsButtonTitle', locale),
           titleOn: t('ytSubsButtonTitleOn', locale),
           noCaptions: t('ytSubsNoCaptions', locale),
-          enableCc: t('ytSubsEnableCc', locale),
           live: t('ytSubsLive', locale),
           failed: t('ytSubsFailed', locale),
+          loading: t('ytSubsLoading', locale),
+          timeout: t('ytSubsTimeout', locale),
+          translateError: t('ytSubsTranslateError', locale),
           placeholder: t('ytSubsTranslating', locale),
           dragHint: t('ytSubsDragHint', locale),
           subtitlesToggle: t('ytSubsToggleLabel', locale),
+          source: t('subtitleSource', locale),
+          sourceOriginal: t('subtitleSourceOriginal', locale),
           styleTitle: t('subtitleStyle', locale),
           general: t('subtitleGeneral', locale),
           displayMode: t('subtitleDisplayMode', locale),
@@ -165,8 +171,20 @@ export default defineContentScript({
     await reattach();
 
     // YouTube's own SPA-navigation event. No other site we handle needs one,
-    // and listening for it elsewhere costs nothing.
-    window.addEventListener('yt-navigate-finish', () => { void reattach(); });
+    // and listening for it elsewhere costs nothing. A script the extension has
+    // left behind (reloaded or updated) takes its button and overlay down
+    // instead: they could only fail from here on.
+    const onNavigate = () => {
+      if (!extensionAlive()) {
+        window.removeEventListener('yt-navigate-finish', onNavigate);
+        subs?.teardown();
+        subs = null;
+        removeSubsButton();
+        return;
+      }
+      detached(reattach());
+    };
+    window.addEventListener('yt-navigate-finish', onNavigate);
 
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
@@ -183,7 +201,7 @@ export default defineContentScript({
         subtitleStyle = next.settings.subtitleStyle;
         return;
       }
-      void reattach();
+      detached(reattach());
     });
   },
 });

@@ -197,4 +197,64 @@ describe('createCueTranslator', () => {
     expect(translator.get(0)).toBe('译:line0');
     expect(translator.isFailed(0)).toBe(false);
   });
+
+  it('says why once lines are given up on, not on a failure the retry may fix', async () => {
+    const onTranslateError = vi.fn();
+    const { translator } = setup({
+      translateBatchFn: async () => { throw new Error('Key rejected'); },
+      onTranslateError,
+      concurrency: 1,
+    });
+    translator.start(makeCues(3));
+    translator.pump();
+    await settle();
+    expect(onTranslateError).not.toHaveBeenCalled(); // a retry is still to come
+
+    translator.pump();
+    await settle();
+    expect(onTranslateError).toHaveBeenCalledTimes(1);
+    expect(onTranslateError).toHaveBeenCalledWith('Key rejected');
+  });
+
+  it('says it once while lines keep failing, and again only after one got through', async () => {
+    const onTranslateError = vi.fn();
+    let failing = true;
+    const { translator, seek } = setup({
+      translateBatchFn: async (req) => {
+        if (failing) throw new Error('server down');
+        return req.segments.map((s) => `译:${s}`);
+      },
+      onTranslateError,
+      concurrency: 1,
+    });
+    translator.start(makeCues(200));
+    for (let i = 0; i < 6; i++) { translator.pump(); await settle(); }
+    expect(onTranslateError).toHaveBeenCalledTimes(1);
+
+    failing = false;
+    seek(100_000); // fresh lines further on, nothing spent on them yet
+    translator.pump();
+    await settle();
+    failing = true;
+    seek(150_000);
+    for (let i = 0; i < 4; i++) { translator.pump(); await settle(); }
+    expect(onTranslateError).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves configuration errors to onConfigError', async () => {
+    const { TranslationRequestError } = await import('~/messaging/client');
+    const onTranslateError = vi.fn();
+    const onConfigError = vi.fn();
+    const { translator } = setup({
+      translateBatchFn: async () => { throw new TranslationRequestError('No engine', 'config'); },
+      onTranslateError,
+      onConfigError,
+      concurrency: 1,
+    });
+    translator.start(makeCues(3));
+    translator.pump();
+    await settle();
+    expect(onConfigError).toHaveBeenCalledWith('No engine');
+    expect(onTranslateError).not.toHaveBeenCalled();
+  });
 });

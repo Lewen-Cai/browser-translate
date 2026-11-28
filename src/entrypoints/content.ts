@@ -13,6 +13,7 @@ import type { Locale } from '~/i18n/strings';
 import type { AppData, EngineRoute, GlobalSettings, ProvidersConfig } from '~/storage/schema';
 import type { PageStateResponse } from '~/messaging/types';
 import { DEFAULT_CARD_SIZE, type CardSize } from '~/core/card/size';
+import { detached, extensionAlive } from './content/extensionContext';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -177,7 +178,15 @@ export default defineContentScript({
     await reattach();
 
     if (!spaNavHandler) {
-      spaNavHandler = () => { void reattach(); };
+      // Left behind by a reloaded or updated extension: stop listening instead
+      // of failing on every navigation from here on.
+      spaNavHandler = () => {
+        if (!extensionAlive()) {
+          window.removeEventListener('yt-navigate-finish', spaNavHandler!);
+          return;
+        }
+        detached(reattach());
+      };
       window.addEventListener('yt-navigate-finish', spaNavHandler);
     }
 
@@ -190,7 +199,7 @@ export default defineContentScript({
       // script, which may be in another frame. Nothing here reads those, and
       // rebuilding the watchers for them would close an open card for nothing.
       if (next && onlySubtitleAppearanceChanged(change.oldValue as AppData | undefined, next)) return;
-      void reattach();
+      detached(reattach());
     });
 
     chrome.runtime.onMessage.addListener((msg: { type?: string }, _sender, sendResponse) => {

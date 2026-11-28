@@ -9,7 +9,7 @@ import {
 } from '~/core/subtitles/style';
 import { SUBTITLES_CSS } from './subtitlesCss';
 import { createSettingsPanel, type SettingsPanel, type SubtitlePanelStrings } from './settingsPanel';
-import type { SiteSelectors } from './site';
+import type { SiteSelectors, SourceChoice } from './site';
 
 const HOST_CLASS = 'bt-subs';
 const STYLE_ID = 'bt-subs-style';
@@ -64,6 +64,8 @@ export interface SubtitlesUiDeps {
   onStyleChange: (next: SubtitleStyle) => void;
   isActive: () => boolean;
   onActiveChange: (on: boolean) => void;
+  getSources?: () => SourceChoice | null;
+  onSourceChange?: (id: string) => void;
 }
 
 export interface SubtitlesUi {
@@ -71,6 +73,16 @@ export interface SubtitlesUi {
   refresh: () => void;
   setActive: (on: boolean) => void;
   togglePanel: () => void;
+  /** Redraw the menu if it is open, e.g. once the source list has arrived. */
+  refreshPanel: () => void;
+  /**
+   * A line in the subtitle block itself — that subtitles are loading, or why
+   * translation stopped or is failing — drawn as the subtitles are, so the
+   * notice and the lines that replace it sit in one place at one size. Shown
+   * whether or not translation is on; null takes it down, and a duration takes
+   * it down by itself.
+   */
+  showNotice: (text: string | null, durationMs?: number) => void;
   teardown: () => void;
 }
 
@@ -113,6 +125,9 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
   let plate: HTMLElement | null = null;
   let originalEl: HTMLElement | null = null;
   let translationEl: HTMLElement | null = null;
+  let noticeEl: HTMLElement | null = null;
+  let notice: string | null = null;
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   let panel: SettingsPanel | null = null;
   let resizeObserver: ResizeObserver | null = null;
   let classObserver: MutationObserver | null = null;
@@ -188,7 +203,7 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     group = document.createElement('div');
     group.className = 'group';
     group.dataset.dragging = 'false';
-    group.dataset.hidden = String(!active);
+    group.dataset.hidden = String(!active && !notice);
 
     grip = document.createElement('div');
     grip.className = 'grip';
@@ -207,15 +222,26 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     originalEl.className = 'line line-main';
     translationEl = document.createElement('div');
     translationEl.className = 'line line-translation';
-    plate.append(originalEl, translationEl);
+    noticeEl = document.createElement('div');
+    noticeEl.className = 'line notice';
+    noticeEl.setAttribute('role', 'status');
+    // Dimmed like the "translating…" placeholder: it is about the subtitles,
+    // not one of them.
+    noticeEl.dataset.placeholder = 'true';
+    noticeEl.style.order = '0';
+    setText(noticeEl, notice ?? '');
+    plate.append(noticeEl, originalEl, translationEl);
 
     group.append(grip, plate);
     windowEl.appendChild(group);
+
 
     panel = createSettingsPanel({
       strings: deps.strings,
       isActive: deps.isActive,
       onActiveChange: deps.onActiveChange,
+      ...(deps.getSources && { getSources: deps.getSources }),
+      ...(deps.onSourceChange && { onSourceChange: deps.onSourceChange }),
       getStyle: deps.getStyle,
       onStyleChange: (next) => { deps.onStyleChange(next); appliedStyle = null; refresh(); },
       onResetPosition: () => {
@@ -415,6 +441,7 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     if (plate) plate.style.background = `rgba(0, 0, 0, ${style.backgroundOpacity / 100})`;
     applyTextStyle(originalEl, style.main);
     applyTextStyle(translationEl, style.translation);
+    applyTextStyle(noticeEl, style.main);
     // Flex order rather than moving nodes, so the DOM stays put while the
     // reader flips the two lines around.
     const translationFirst = style.translationPosition === 'above';
@@ -441,14 +468,12 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     const style = deps.getStyle();
     applyStyle(style);
     applyLayout();
-    if (group) group.dataset.hidden = String(!active);
-    if (!active) return;
-
-    const lines = deps.getLines();
+    if (group) group.dataset.hidden = String(!active && !notice);
+    const lines = active ? deps.getLines() : null;
     if (!lines) {
       setText(originalEl, '');
       setText(translationEl, '');
-      if (plate) plate.dataset.empty = 'true';
+      if (plate) plate.dataset.empty = String(!notice);
       return;
     }
     if (plate) plate.dataset.empty = 'false';
@@ -476,7 +501,15 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     position = deps.getPosition();
     if (on) hideNativeCaptions();
     else showNativeCaptions();
-    if (group) group.dataset.hidden = String(!on);
+    refresh();
+  }
+
+  function showNotice(text: string | null, durationMs?: number): void {
+    clearTimeout(noticeTimer);
+    notice = text;
+    if (text && durationMs) noticeTimer = setTimeout(() => showNotice(null), durationMs);
+    if (text) mount();
+    setText(noticeEl, text ?? '');
     refresh();
   }
 
@@ -501,11 +534,14 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     plate = null;
     originalEl = null;
     translationEl = null;
+    noticeEl = null;
     appliedStyle = null;
     appliedPanelOffset = -1;
   }
 
   function teardown(): void {
+    clearTimeout(noticeTimer);
+    notice = null;
     showNativeCaptions();
     window.removeEventListener('pointermove', onPointerMove, true);
     window.removeEventListener('pointerup', onPointerUp, true);
@@ -515,7 +551,7 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     teardownDom();
   }
 
-  return { refresh, setActive, togglePanel, teardown };
+  return { refresh, setActive, togglePanel, refreshPanel: () => panel?.refresh(), showNotice, teardown };
 }
 
 function round2(value: number): number {

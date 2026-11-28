@@ -239,6 +239,35 @@ export const SUBTITLES_CSS = `
   cursor: pointer;
 }
 .row select option { background: #1a1a1c; color: #fff; }
+.menu-item .value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: right;
+  opacity: 0.6;
+}
+/* Beside a value the label keeps its width and the value gives way. */
+.source-entry .label { flex: none; }
+.menu-item .tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(62, 166, 255, 0.18);
+  color: #8cc8ff;
+  font-size: 11px;
+}
+/* The page is where a track name is read in full: wrap, never cut. */
+.source-option .label {
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.source-rule {
+  height: 1px;
+  margin: 6px 10px;
+  background: rgba(255, 255, 255, 0.1);
+}
 
 .row input[type="color"] {
   width: 30px;

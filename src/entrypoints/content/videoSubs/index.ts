@@ -5,7 +5,7 @@ import {
   type SubtitleUiStrings,
 } from './subtitlesUi';
 import { mountSubsButton, removeSubsButton, type SubsButtonHandle } from './button';
-import type { SubtitleSite } from './site';
+import { TranscriptTimeoutError, type SourceChoice, type SubtitleSite } from './site';
 import { activeCue } from '~/core/subtitles/activeCue';
 import type { Cue } from '~/core/subtitles/types';
 import type { SubtitlePosition, SubtitleStyle } from '~/core/subtitles/style';
@@ -14,14 +14,24 @@ import type { TranslateBatchRequest } from '~/messaging/types';
 
 export interface VideoSubsStrings extends SubtitleUiStrings {
   titleOff: string; titleOn: string; noCaptions: string;
-  enableCc: string; live: string; failed: string;
+  live: string; failed: string;
+  /** Over the picture while the transcript is on its way. */
+  loading: string;
+  /** The site never sent the transcript; trying again later may work. */
+  timeout: string;
+  /** Lines keep failing to translate; `{message}` is the reason. */
+  translateError: string;
 }
+
+/** How long a reason for stopping stays over the picture. */
+const NOTICE_MS = 6000;
 
 export interface VideoSubTranslatorDeps {
   /** Which player this is. Everything site-shaped lives behind it. */
   site: SubtitleSite;
   getTargetLang: () => string;
   strings: VideoSubsStrings;
+  /** Also told every reason translation stops, which the player shows too. */
   notify: (msg: string) => void;
   concurrency: number;
   /** Read live so a settings change reaches an already-playing video. */
@@ -51,6 +61,46 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
   let rafId = 0;
   let pumpTarget: HTMLVideoElement | null = null;
   let enabledMediaKey = '';
+  // Which enable() is current. Every await in enable() is followed by a check
+  // against it: being "on" again is not enough, because switching the source
+  // turns translation off and straight back on, and the run it replaced is
+  // still waiting on its own transcript.
+  let run = 0;
+  // The source track: what the site offers, and what the reader picked. A pick
+  // belongs to one video — the next one has its own tracks.
+  let sources: SourceChoice | null = null;
+  let picked: { mediaKey: string; id: string } | null = null;
+
+  function pickedSource(): string | undefined {
+    return picked && picked.mediaKey === site.mediaKey() ? picked.id : undefined;
+  }
+
+  function transcriptOptions() {
+    const sourceId = pickedSource();
+    return { ...(sourceId && { sourceId }), targetLang: deps.getTargetLang() };
+  }
+
+  async function loadSources(): Promise<void> {
+    if (!site.listSources) return;
+    const key = site.mediaKey();
+    const next = await site.listSources(transcriptOptions()).catch(() => null);
+    if (site.mediaKey() !== key) return; // the page moved on while we asked
+    sources = next;
+    ui?.refreshPanel();
+  }
+
+  function selectSource(id: string): void {
+    // The track already in use: restarting would drop every translated cue
+    // and pay for them again.
+    if (id === (pickedSource() ?? sources?.selected)) return;
+    picked = { mediaKey: site.mediaKey(), id };
+    if (sources) sources = { ...sources, selected: id };
+    // Already translating: start over from the new track.
+    if (on) {
+      disable();
+      void enable();
+    }
+  }
 
   function currentTimeMs(): number {
     return Math.round((site.findVideo()?.currentTime ?? 0) * 1000);
@@ -83,6 +133,8 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
       onStyleChange: deps.setStyle,
       isActive: () => on,
       onActiveChange: (next) => { if (next) void enable(); else disable(); },
+      getSources: () => sources,
+      onSourceChange: selectSource,
     });
     return ui;
   }
@@ -101,6 +153,8 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
   async function enable(): Promise<void> {
     if (on) return;
     on = true;
+    const mine = ++run;
+    const stale = () => !on || mine !== run;
     enabledMediaKey = site.mediaKey();
     button?.setActive(true);
 
@@ -109,29 +163,29 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
     // "translating…" placeholder beneath it — the subtitle is never blank while
     // a translation is in flight.
     ensureUi().setActive(true);
+    ui?.showNotice(deps.strings.loading);
     rafId = requestAnimationFrame(tick);
 
     const probe = await site.probe();
-    if (!on) return; // reader toggled off during the await
-    if (probe.kind === 'live') { deps.notify(deps.strings.live); disable(); return; }
-    if (probe.kind === 'none') { deps.notify(deps.strings.noCaptions); disable(); return; }
+    if (stale()) return; // toggled off, or superseded, during the await
+    if (probe.kind === 'live') { stop(deps.strings.live); return; }
+    if (probe.kind === 'none') { stop(deps.strings.noCaptions); return; }
 
     // `unknown` goes ahead and asks. Some sites can only answer by fetching the
     // transcript, and doing that before the reader has asked for a translation
     // would be a request we have no business making on every page.
     let fetched: Cue[];
     try {
-      fetched = await site.fetchTranscript();
-    } catch {
-      deps.notify(probe.kind === 'unknown' && probe.hint === 'enableCaptions'
-        ? deps.strings.enableCc
-        : deps.strings.failed);
-      disable();
+      fetched = await site.fetchTranscript(transcriptOptions());
+    } catch (err) {
+      if (stale()) return;
+      stop(err instanceof TranscriptTimeoutError ? deps.strings.timeout : deps.strings.failed);
       return;
     }
-    if (!on) return; // reader toggled off during the await
-    if (fetched.length === 0) { deps.notify(deps.strings.noCaptions); disable(); return; }
+    if (stale()) return; // toggled off, or superseded, during the await
+    if (fetched.length === 0) { stop(deps.strings.noCaptions); return; }
     cues = fetched;
+    ui?.showNotice(null);
 
     translator = createCueTranslator({
       translateBatchFn: (req) => translateBatch(req as TranslateBatchRequest),
@@ -140,7 +194,11 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
       getCurrentTimeMs: currentTimeMs,
       getPlaybackRate: () => site.findVideo()?.playbackRate ?? 1,
       onUpdate: () => ui?.refresh(),
-      onConfigError: (message) => { deps.notify(message); disable(); },
+      onConfigError: (message) => stop(message),
+      onTranslateError: (message) => {
+        deps.notify(message);
+        ui?.showNotice(deps.strings.translateError.replace('{message}', () => message), NOTICE_MS);
+      },
       concurrency: deps.concurrency,
     });
     translator.start(cues);
@@ -166,9 +224,20 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
     pumpTarget = null;
   }
 
+  /**
+   * Turn translation off and say why, over the picture. Switching itself off
+   * without a word looks like the button is broken.
+   */
+  function stop(reason: string): void {
+    deps.notify(reason);
+    disable();
+    ui?.showNotice(reason, NOTICE_MS);
+  }
+
   function disable(): void {
     if (!on) return;
     on = false;
+    run++;
     button?.setActive(false);
     cancelAnimationFrame(rafId);
     detachPump();
@@ -177,6 +246,7 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
     cues = [];
     // The UI stays: its menu is how translation gets turned back on.
     ui?.setActive(false);
+    ui?.showNotice(null);
   }
 
   function teardown(): void {
@@ -202,11 +272,15 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
         // The button opens the menu rather than translating outright: the same
         // press has to reach the style settings, which are useless once the video
         // has moved on and the reader has to hunt for them.
-        onToggle: () => ensureUi().togglePanel(),
+        onToggle: () => {
+          ensureUi().togglePanel();
+          void loadSources(); // the player's captions may have changed since
+        },
       }, site.selectors);
       button.setActive(on);
     }
     ensureUi();
+    void loadSources();
   }
 
   return { attachButton, disable, teardown, isOn: () => on };

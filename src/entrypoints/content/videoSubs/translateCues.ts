@@ -38,6 +38,14 @@ export interface CueTranslatorDeps {
    * the message over to be shown.
    */
   onConfigError?: (message: string) => void;
+  /**
+   * Lines are failing for another reason — a refused key, a server that is
+   * down, a rate limit. Translation carries on, since any of these can clear
+   * by itself; this is so the reader learns why the lines stay untranslated.
+   * Called once when lines start failing, and again only after one has
+   * succeeded in between.
+   */
+  onTranslateError?: (message: string) => void;
   /** Number of concurrent in-flight batches; the caller picks the value per engine
    *  (a free service fans out widest, cloud LLMs less, local least). */
   concurrency: number;
@@ -65,6 +73,7 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
   const attempts = new Map<number, number>();
   const failed = new Set<number>();
   const inFlightIds = new Set<string>();
+  let reported = false;
   let epoch = 0;
   let seq = 0;
   let active = 0;
@@ -133,6 +142,7 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
             const t = translations[j];
             if (t) map.set(c.id, t);
           });
+          reported = false;
           deps.onUpdate();
         } catch (e) {
           if (myEpoch !== epoch) return;
@@ -145,11 +155,18 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
           // lines stuck on the "translating…" placeholder for the rest of the
           // video. Give each one a second chance, then record it as failed so
           // the overlay can fall back to showing the original alone.
+          let gaveUp = false;
           for (const cue of batch) {
             const tries = (attempts.get(cue.id) ?? 0) + 1;
             attempts.set(cue.id, tries);
             if (tries < MAX_ATTEMPTS) remaining.set(cue.id, cue);
-            else failed.add(cue.id);
+            else { failed.add(cue.id); gaveUp = true; }
+          }
+          // Once lines are given up on, not on the first refusal: a single
+          // dropped request is retried without anyone needing to hear of it.
+          if (gaveUp && !reported) {
+            reported = true;
+            deps.onTranslateError?.(e instanceof Error ? e.message : String(e));
           }
           deps.onUpdate();
           // Leave the pool. The next pump (timeupdate fires several times a
@@ -189,6 +206,7 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
     attempts.clear();
     failed.clear();
     map.clear();
+    reported = false;
   }
 
   return { start, pump, get: (id) => map.get(id), isFailed: (id) => failed.has(id), teardown };

@@ -13,6 +13,7 @@ import {
   type SubtitleTranslationPosition,
 } from '~/core/subtitles/style';
 import {
+  CHECK_ICON,
   CHEVRON_LEFT_ICON,
   CHEVRON_RIGHT_ICON,
   LANGUAGES_ICON,
@@ -21,9 +22,14 @@ import {
   SLIDERS_ICON,
   SUBTITLES_ICON,
 } from './icons';
+import type { SourceChoice } from './site';
 
 export interface SubtitlePanelStrings {
   subtitlesToggle: string;
+  /** Label of the source-track picker. */
+  source: string;
+  /** Marks a track in the language the video is spoken in. */
+  sourceOriginal: string;
   styleTitle: string;
   general: string;
   displayMode: string;
@@ -53,6 +59,9 @@ export interface SettingsPanelDeps {
   getStyle: () => SubtitleStyle;
   onStyleChange: (next: SubtitleStyle) => void;
   onResetPosition: () => void;
+  /** The tracks the source can be picked from; null hides the picker. */
+  getSources?: () => SourceChoice | null;
+  onSourceChange?: (id: string) => void;
 }
 
 export interface SettingsPanel {
@@ -60,6 +69,8 @@ export interface SettingsPanel {
   isOpen: () => boolean;
   toggle: () => void;
   close: () => void;
+  /** Redraw an open panel, after something it shows has changed. */
+  refresh: () => void;
   /** Lift the panel clear of the control bar, in player pixels. */
   setBottomOffset: (px: number) => void;
   destroy: () => void;
@@ -191,7 +202,7 @@ function groupBlock(icon: string, title: string, resetLabel: string, onReset: ()
  */
 export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
   const s = deps.strings;
-  let view: 'main' | 'style' = 'main';
+  let view: 'main' | 'style' | 'source' = 'main';
   let open = false;
 
   const el = document.createElement('div');
@@ -255,7 +266,84 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     styleEntry.append(styleLabel, svgSpan('icon', CHEVRON_RIGHT_ICON));
     styleEntry.addEventListener('click', () => { view = 'style'; render(); });
 
-    body.append(toggle, styleEntry);
+    body.append(toggle);
+    const source = sourcePicker();
+    if (source) body.append(source);
+    body.append(styleEntry);
+  }
+
+  // Which caption track is translated, as a row like the style entry: the
+  // current track on the right, the full list a page away. A video with a
+  // single track gets the row and its page too — without it the reader cannot
+  // tell what is being translated, a missing row looks like a broken one, and
+  // in a narrow menu the page is where a long track name can be read in full.
+  function sourcePicker(): HTMLElement | null {
+    const choice = deps.getSources?.();
+    if (!choice || choice.tracks.length === 0) return null;
+    const current = choice.tracks.find((t) => t.id === choice.selected);
+    const entry = document.createElement('button');
+    entry.type = 'button';
+    entry.className = 'menu-item source-entry';
+    entry.append(svgSpan('icon', LANGUAGES_ICON));
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = s.source;
+    const value = document.createElement('span');
+    value.className = 'value';
+    value.textContent = current?.label ?? '';
+    value.title = current?.label ?? '';
+    entry.append(label, value, svgSpan('icon', CHEVRON_RIGHT_ICON));
+    entry.addEventListener('click', () => { view = 'source'; render(); });
+    return entry;
+  }
+
+  function renderSource(): void {
+    const choice = deps.getSources?.();
+    if (!choice) { view = 'main'; renderMain(); return; }
+    header.style.display = 'flex';
+    header.textContent = '';
+    headerTitle.textContent = s.source;
+    header.append(
+      iconButton(CHEVRON_LEFT_ICON, s.back, () => { view = 'main'; render(); }),
+      headerTitle,
+    );
+    body.textContent = '';
+
+    choice.tracks.forEach((track, i) => {
+      // The spoken-language tracks come first; a rule sets them off from the
+      // translations below.
+      const previous = choice.tracks[i - 1];
+      if (previous?.original && !track.original) {
+        const rule = document.createElement('div');
+        rule.className = 'source-rule';
+        body.appendChild(rule);
+      }
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'menu-item source-option';
+      option.dataset.id = track.id;
+      const selected = track.id === choice.selected;
+      option.setAttribute('role', 'menuitemradio');
+      option.setAttribute('aria-checked', String(selected));
+      const check = svgSpan('icon check', CHECK_ICON);
+      check.style.visibility = selected ? 'visible' : 'hidden';
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = track.label;
+      option.append(check, label);
+      if (track.original) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = s.sourceOriginal;
+        option.appendChild(tag);
+      }
+      option.addEventListener('click', () => {
+        deps.onSourceChange?.(track.id);
+        view = 'main';
+        render();
+      });
+      body.appendChild(option);
+    });
   }
 
   function textGroup(
@@ -367,6 +455,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
 
   function render(): void {
     if (view === 'style') renderStyle();
+    else if (view === 'source') renderSource();
     else renderMain();
   }
 
@@ -404,6 +493,9 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     isOpen: () => open,
     toggle: () => setOpen(!open),
     close: () => setOpen(false),
+    // Only the views that show sources: rebuilding the style page would take
+    // the field being edited out from under the reader.
+    refresh: () => { if (open && view !== 'style') render(); },
     setBottomOffset: (px) => { el.style.bottom = `${Math.round(px)}px`; },
     destroy: () => {
       document.removeEventListener('pointerdown', onDocumentPointerDown, true);

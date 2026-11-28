@@ -21,6 +21,8 @@ const STRINGS: SubtitleUiStrings = {
   placeholder: '翻译中…',
   dragHint: 'drag me',
   subtitlesToggle: 'Bilingual subtitles',
+  source: 'Source',
+  sourceOriginal: 'original',
   styleTitle: 'Subtitle style',
   general: 'General',
   displayMode: 'Display mode',
