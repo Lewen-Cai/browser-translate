@@ -1,5 +1,5 @@
 import { PROVIDERS, knownDialect, type ProviderId } from './registry';
-import { dialectPatch, type ThinkingDialect } from './thinking';
+import { dialectPatch, parseCustomFields, type ThinkingDialect } from './thinking';
 import type { OpenAIProviderConfig } from './openai';
 import type { EngineRoute, ProviderConfig, ProvidersConfig } from '~/storage/schema';
 
@@ -19,9 +19,14 @@ export function effectiveDialect(
   return knownDialect(id) ?? cfg?.thinkingDialect ?? 'none';
 }
 
-/** Whether this row has a way to say it at all — drives the UI control. */
+/**
+ * Whether the thinking level means anything for this row — drives the UI
+ * control. Not with nothing to send, and not with the user's own fields, which
+ * go out as written.
+ */
 export function supportsThinking(id: ProviderId, cfg: ProviderConfig | undefined): boolean {
-  return effectiveDialect(id, cfg) !== 'none';
+  const dialect = effectiveDialect(id, cfg);
+  return dialect !== 'none' && dialect !== 'custom';
 }
 
 /** Whether the dialect is the user's to choose, rather than the registry's. */
@@ -39,7 +44,10 @@ export function dialectIsChosen(id: ProviderId): boolean {
  */
 export function llmRequestConfig(id: ProviderId, cfg: ProviderConfig): OpenAIProviderConfig {
   const def = PROVIDERS[id];
-  const patch = dialectPatch(effectiveDialect(id, cfg), cfg.thinking ?? 'off');
+  const dialect = effectiveDialect(id, cfg);
+  const patch = dialect === 'custom'
+    ? parseCustomFields(cfg.thinkingFields)
+    : dialectPatch(dialect, cfg.thinking ?? 'off');
   return {
     baseUrl: cfg.baseUrl,
     apiKey: cfg.apiKey,
@@ -59,7 +67,7 @@ export function isProviderReady(id: ProviderId, cfg: ProviderConfig | undefined)
   if (def.kind === 'service') return true;
   if (!cfg) return false;
   if (!cfg.baseUrl || !cfg.model) return false;
-  return !def.needsKey || Boolean(cfg.apiKey);
+  return def.key !== 'required' || Boolean(cfg.apiKey);
 }
 
 /**

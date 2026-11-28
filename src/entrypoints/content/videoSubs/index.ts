@@ -33,6 +33,8 @@ export interface VideoSubTranslatorDeps {
   strings: VideoSubsStrings;
   /** Also told every reason translation stops, which the player shows too. */
   notify: (msg: string) => void;
+  /** A failed translation, in the reader's language. */
+  describeError?: (error: unknown) => string;
   concurrency: number;
   /** Read live so a settings change reaches an already-playing video. */
   getPosition: () => SubtitlePosition;
@@ -195,7 +197,8 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
       getPlaybackRate: () => site.findVideo()?.playbackRate ?? 1,
       onUpdate: () => ui?.refresh(),
       onConfigError: (message) => stop(message),
-      onTranslateError: (message) => {
+      onTranslateError: (error) => {
+        const message = deps.describeError?.(error) ?? (error instanceof Error ? error.message : String(error));
         deps.notify(message);
         ui?.showNotice(deps.strings.translateError.replace('{message}', () => message), NOTICE_MS);
       },

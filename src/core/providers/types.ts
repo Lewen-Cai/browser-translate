@@ -18,6 +18,11 @@ export interface ProviderError {
   message: string;
   retryable: boolean;
   status?: number;
+  /**
+   * The service takes no key, so an `auth` refusal is a block, not a bad key —
+   * and must not be reported as one. Set by the free translation services.
+   */
+  keyless?: boolean;
 }
 
 export interface TranslationProvider {

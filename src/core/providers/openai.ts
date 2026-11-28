@@ -4,6 +4,7 @@ import {
   type TranslationProvider,
   TranslationProviderError,
 } from './types';
+import { ThinkFilter, stripThinking } from './thinkFilter';
 
 export interface OpenAIProviderConfig {
   baseUrl: string;
@@ -63,13 +64,32 @@ export class OpenAICompatibleProvider implements TranslationProvider {
     }
 
     if (opts.stream) {
-      yield* parseStream(response);
+      const filter = new ThinkFilter();
+      for await (const chunk of parseStream(response)) {
+        const delta = filter.push(chunk.delta) + (chunk.done ? filter.flush() : '');
+        if (chunk.done && filter.unfinished) throw unfinishedReasoning();
+        if (delta || chunk.done) yield { delta, done: chunk.done };
+      }
     } else {
       const json = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-      const text: string = json?.choices?.[0]?.message?.content ?? '';
+      const text = stripThinking(json?.choices?.[0]?.message?.content ?? '');
+      if (text === null) throw unfinishedReasoning();
       yield { delta: text, done: true };
     }
   }
+}
+
+/**
+ * The answer stopped inside its reasoning block — the model ran out of tokens
+ * while still thinking — so there is nothing to show. An error, rather than an
+ * empty translation that would look like success and be cached as one.
+ */
+function unfinishedReasoning(): TranslationProviderError {
+  return new TranslationProviderError({
+    kind: 'parse',
+    message: 'The answer ended while the model was still reasoning',
+    retryable: false,
+  });
 }
 
 /**

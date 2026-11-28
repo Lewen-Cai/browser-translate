@@ -27,9 +27,33 @@ describe('deriveStatus', () => {
   });
 
   it("returns 'not-configured' for a cloud model with no key", () => {
-    expect(deriveStatus('custom', row({ apiKey: '' }))).toEqual<StatusState>({
+    expect(deriveStatus('openai', row({ apiKey: '' }))).toEqual<StatusState>({
       kind: 'not-configured',
     });
+  });
+
+  it('does not require a key from a custom endpoint either', () => {
+    expect(deriveStatus('custom', row({ apiKey: '' }), 'pending')).toEqual<StatusState>({ kind: 'checking' });
+  });
+
+  it("returns 'unauthorized' when the server refuses the key", () => {
+    for (const status of [401, 403]) {
+      const ping: PingResponse = { type: 'ping:error', requestId: 'x', status, message: 'Invalid API Key' };
+      expect(deriveStatus('local', row({ apiKey: '' }), ping)).toEqual<StatusState>({
+        kind: 'unauthorized', status, message: 'Invalid API Key', keySent: false,
+      });
+      expect(deriveStatus('local', row({ apiKey: 'k' }), ping)).toMatchObject({ keySent: true });
+    }
+  });
+
+  it("never asks a free service for a key: its refusal is 'offline'", () => {
+    const ping: PingResponse = { type: 'ping:error', requestId: 'x', status: 403, message: 'refused' };
+    expect(deriveStatus('google', undefined, ping)).toEqual<StatusState>({ kind: 'offline', message: 'refused', status: 403 });
+  });
+
+  it("still calls any other failure 'offline'", () => {
+    const ping: PingResponse = { type: 'ping:error', requestId: 'x', status: 500, message: 'boom' };
+    expect(deriveStatus('local', row({ apiKey: '' }), ping)).toMatchObject({ kind: 'offline' });
   });
 
   it('does not require a key from a self-hosted runtime', () => {
@@ -98,13 +122,13 @@ describe('deriveStatus', () => {
     const ping: PingResponse = {
       type: 'ping:error',
       requestId: 'x',
-      status: 401,
-      message: 'Unauthorized',
+      status: 502,
+      message: 'Bad Gateway',
     };
     expect(deriveStatus('custom', filled, ping)).toEqual<StatusState>({
       kind: 'offline',
-      message: 'Unauthorized',
-      status: 401,
+      message: 'Bad Gateway',
+      status: 502,
     });
   });
 });

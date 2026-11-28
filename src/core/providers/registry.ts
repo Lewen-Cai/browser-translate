@@ -51,6 +51,8 @@ export interface ProviderEndpoint {
   baseUrl: string;
 }
 
+export type KeyRequirement = 'required' | 'optional' | 'none';
+
 export interface ProviderDef {
   id: ProviderId;
   /** Brand name. Locale-invariant, so never an i18n string. */
@@ -61,8 +63,13 @@ export interface ProviderDef {
   capabilities: readonly Capability[];
   /** Selectable base URLs. Empty means the user types one. */
   endpoints: readonly ProviderEndpoint[];
-  /** A self-hosted runtime needs no key; everything reachable over the internet does. */
-  needsKey: boolean;
+  /**
+   * Whether the provider takes an API key. A cloud vendor always needs one; a
+   * free service never does; a self-hosted runtime or custom endpoint may or
+   * may not, depending on how its operator set it up — so the field is offered
+   * and an empty one is not an error.
+   */
+  key: KeyRequirement;
   /**
    * Headers the request must carry for a browser to be allowed to send it.
    * Anthropic refuses cross-origin requests outright unless this opt-in is
@@ -110,7 +117,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'service',
     capabilities: SERVICE_CAPABILITIES,
     endpoints: [],
-    needsKey: false,
+    key: 'none',
   },
   google: {
     id: 'google',
@@ -119,7 +126,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'service',
     capabilities: SERVICE_CAPABILITIES,
     endpoints: [],
-    needsKey: false,
+    key: 'none',
   },
 
   openai: {
@@ -128,7 +135,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'llm',
     capabilities: LLM_CAPABILITIES,
     endpoints: one('https://api.openai.com/v1'),
-    needsKey: true,
+    key: 'required',
   },
   anthropic: {
     id: 'anthropic',
@@ -137,7 +144,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     capabilities: LLM_CAPABILITIES,
     // Anthropic's OpenAI-compatibility layer, not the native /v1/messages API.
     endpoints: one('https://api.anthropic.com/v1'),
-    needsKey: true,
+    key: 'required',
     requiredHeaders: { 'anthropic-dangerous-direct-browser-access': 'true' },
     thinkingDialect: 'thinking-budget',
   },
@@ -147,7 +154,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'llm',
     capabilities: LLM_CAPABILITIES,
     endpoints: one('https://generativelanguage.googleapis.com/v1beta/openai'),
-    needsKey: true,
+    key: 'required',
     thinkingDialect: 'effort-capped',
   },
   deepseek: {
@@ -156,7 +163,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'llm',
     capabilities: LLM_CAPABILITIES,
     endpoints: one('https://api.deepseek.com/v1'),
-    needsKey: true,
+    key: 'required',
     thinkingDialect: 'thinking-effort',
   },
   moonshot: {
@@ -168,7 +175,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
       { label: 'China', baseUrl: 'https://api.moonshot.cn/v1' },
       { label: 'International', baseUrl: 'https://api.moonshot.ai/v1' },
     ],
-    needsKey: true,
+    key: 'required',
   },
   zhipu: {
     id: 'zhipu',
@@ -179,7 +186,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
       { label: 'China', baseUrl: 'https://open.bigmodel.cn/api/paas/v4' },
       { label: 'International', baseUrl: 'https://api.z.ai/api/paas/v4' },
     ],
-    needsKey: true,
+    key: 'required',
     thinkingDialect: 'thinking-enabled-effort',
   },
   dashscope: {
@@ -227,7 +234,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
         baseUrl: 'https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1',
       },
     ],
-    needsKey: true,
+    key: 'required',
     allowCustomEndpoint: true,
     thinkingDialect: 'enable-thinking',
   },
@@ -240,7 +247,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
       { label: 'China', baseUrl: 'https://api.siliconflow.cn/v1' },
       { label: 'International', baseUrl: 'https://api.siliconflow.com/v1' },
     ],
-    needsKey: true,
+    key: 'required',
     thinkingDialect: 'enable-thinking',
   },
   openrouter: {
@@ -249,7 +256,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'llm',
     capabilities: LLM_CAPABILITIES,
     endpoints: one('https://openrouter.ai/api/v1'),
-    needsKey: true,
+    key: 'required',
     thinkingDialect: 'reasoning-object',
   },
   mistral: {
@@ -258,7 +265,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'llm',
     capabilities: LLM_CAPABILITIES,
     endpoints: one('https://api.mistral.ai/v1'),
-    needsKey: true,
+    key: 'required',
   },
   opencode: {
     id: 'opencode',
@@ -276,7 +283,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
       { label: 'Zen', baseUrl: 'https://opencode.ai/zen/v1' },
       { label: 'Go', baseUrl: 'https://opencode.ai/zen/go/v1' },
     ],
-    needsKey: true,
+    key: 'required',
     // The endpoint answers from a server (a bad key returns 401 AuthError) but
     // sends no CORS headers, so a browser request is refused before it can be
     // read. A host permission is the only way through.
@@ -289,7 +296,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'llm',
     capabilities: LLM_CAPABILITIES,
     endpoints: [],
-    needsKey: false,
+    key: 'optional',
   },
   custom: {
     id: 'custom',
@@ -297,7 +304,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     kind: 'llm',
     capabilities: LLM_CAPABILITIES,
     endpoints: [],
-    needsKey: true,
+    key: 'optional',
   },
 };
 

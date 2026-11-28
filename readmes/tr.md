@@ -101,6 +101,7 @@ Sürüm notları [değişiklik günlüğünde](../CHANGELOG.md); hata bildirimle
 
 - [read-frog](https://github.com/mengxi-ream/read-frog) — GPL-3.0; bu uzantıyı geliştirirken çok şey öğrendiğimiz harika bir proje.
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT; sağlayıcı logoları, model üreticisi simgeleri ve modelleri bunlarla eşleştiren tablo. Ticari markalar sahiplerine aittir ve yalnızca seçilen hizmeti belirtir.
+- [llama.cpp marka varlıkları](https://github.com/ggml-org/llama-brand) — llama.cpp logosu, temaya uyan tek renkte; llama.cpp’yi belirtmek için ggml-org’un izniyle kullanılır.
 
 <a id="license"></a>
 ## Lisans

@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   DIALECT_WIRE_LABEL,
   THINKING_DIALECTS,
+  DIALECT_LEVELS,
+  clampThinking,
   dialectPatch,
+  parseCustomFields,
   isThinkingDialect,
   type ThinkingDialect,
 } from './thinking';
@@ -24,6 +27,10 @@ describe('dialectPatch', () => {
     expect(dialectPatch('enable-thinking', 'off')).toEqual({ enable_thinking: false });
     expect(dialectPatch('reasoning-object', 'off')).toEqual({ reasoning: { enabled: false } });
     expect(dialectPatch('effort', 'off')).toEqual({ reasoning_effort: 'none' });
+    // Both template variables: models disagree on which one they read.
+    expect(dialectPatch('chat-template', 'off')).toEqual({
+      chat_template_kwargs: { enable_thinking: false, thinking: false },
+    });
     expect(dialectPatch('effort-capped', 'off')).toEqual({ reasoning_effort: 'none' });
   });
 
@@ -63,11 +70,20 @@ describe('dialectPatch', () => {
     expect(dialectPatch('effort', 'max')).toEqual({ reasoning_effort: 'xhigh' });
   });
 
+  it('turns thinking on through the template for every level above off', () => {
+    for (const setting of ['low', 'medium', 'high', 'xhigh', 'max'] as const) {
+      expect(dialectPatch('chat-template', setting)).toEqual({
+        chat_template_kwargs: { enable_thinking: true, thinking: true },
+      });
+    }
+  });
+
   it('answers for every dialect at every setting, and only with an object or null', () => {
     for (const dialect of THINKING_DIALECTS) {
       for (const setting of THINKING_SETTINGS) {
         const patch = dialectPatch(dialect, setting);
-        if (dialect === 'none') expect(patch).toBeNull();
+        // 'custom' is not a fixed patch: the request builder sends the user's own fields.
+        if (dialect === 'none' || dialect === 'custom') expect(patch).toBeNull();
         else expect(patch).toBeTypeOf('object');
       }
     }
@@ -75,10 +91,23 @@ describe('dialectPatch', () => {
 
   it('never sends an empty patch, which would be a request field for nothing', () => {
     for (const dialect of THINKING_DIALECTS) {
-      if (dialect === 'none') continue;
+      if (dialect === 'none' || dialect === 'custom') continue;
       for (const setting of THINKING_SETTINGS) {
         expect(Object.keys(dialectPatch(dialect, setting) ?? {}).length).toBeGreaterThan(0);
       }
+    }
+  });
+});
+
+describe('parseCustomFields', () => {
+  it('takes a JSON object as the fields to send', () => {
+    expect(parseCustomFields('{"enable_thinking": false}')).toEqual({ enable_thinking: false });
+    expect(parseCustomFields(' {"a": {"b": 1}} ')).toEqual({ a: { b: 1 } });
+  });
+
+  it('sends nothing for anything but a non-empty object', () => {
+    for (const text of [undefined, '', '   ', '{}', '[]', '[1]', 'null', '1', '"x"', '{"a":', 'enable_thinking=false']) {
+      expect(parseCustomFields(text), String(text)).toBeNull();
     }
   });
 });
@@ -90,6 +119,7 @@ describe('the dialect list', () => {
     }
   });
 
+
   it('recognises its own ids and nothing else', () => {
     for (const dialect of THINKING_DIALECTS) expect(isThinkingDialect(dialect)).toBe(true);
     for (const junk of ['', 'deepseek', 'reasoning', null, undefined, 7, {}]) {
@@ -100,5 +130,34 @@ describe('the dialect list', () => {
   it('leaves no dialect unreachable from the picker', () => {
     const labelled = Object.keys(DIALECT_WIRE_LABEL) as ThinkingDialect[];
     expect([...labelled].sort()).toEqual([...THINKING_DIALECTS].sort());
+  });
+});
+
+describe('levels per dialect', () => {
+  it('offers only the levels a dialect sends differently', () => {
+    // Every offered level maps to its own patch: no two look alike on the wire.
+    for (const dialect of THINKING_DIALECTS) {
+      const patches = DIALECT_LEVELS[dialect].map((l) => JSON.stringify(dialectPatch(dialect, l)));
+      if (dialect === 'none' || dialect === 'custom') continue;
+      expect(new Set(patches).size, dialect).toBe(patches.length);
+    }
+  });
+
+  it('offers every level that sends something new — nothing is left out either', () => {
+    for (const dialect of THINKING_DIALECTS) {
+      const offered = new Set(DIALECT_LEVELS[dialect].map((l) => JSON.stringify(dialectPatch(dialect, l))));
+      for (const setting of THINKING_SETTINGS) {
+        expect(offered.has(JSON.stringify(dialectPatch(dialect, setting))), `${dialect} ${setting}`).toBe(true);
+      }
+    }
+  });
+
+  it('shows a stored level as the one actually sent', () => {
+    expect(clampThinking('effort-capped', 'max')).toBe('high');
+    expect(clampThinking('effort', 'max')).toBe('xhigh');
+    expect(clampThinking('chat-template', 'low')).toBe('high');
+    expect(clampThinking('chat-template', 'off')).toBe('off');
+    expect(clampThinking('thinking-budget', 'max')).toBe('max');
+    expect(clampThinking('none', 'high')).toBe('off');
   });
 });

@@ -79,7 +79,7 @@ describe('microsoftEngine', () => {
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(null, 403)));
     await expect(microsoftEngine.translate({ texts: ['x'], targetLang: 'en' }))
-      .rejects.toMatchObject({ info: { kind: 'auth', retryable: false } });
+      .rejects.toMatchObject({ info: { kind: 'auth', retryable: false, keyless: true } });
   });
 
   it('reports an aborted request distinctly from a network failure', async () => {

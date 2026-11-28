@@ -23,6 +23,9 @@ export const LATEST_RELEASE_ENDPOINT = `https://api.github.com/repos/${REPO}/rel
 /** Where to send someone who wants the release itself. */
 export const RELEASES_PAGE = `https://github.com/${REPO}/releases/latest`;
 
+/** The guide to setting up a self-hosted server for the extension. */
+export const SELF_HOSTING_GUIDE = `https://github.com/${REPO}/blob/main/readmes/develop/self-hosting.md`;
+
 export interface ReleaseInfo {
   /** The tag, with any leading `v` left on — it is shown, not compared. */
   tag: string;

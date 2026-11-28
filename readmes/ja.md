@@ -101,6 +101,7 @@ Firefox 140 以降が必要です。最新の `…-firefox.xpi`（Mozilla の署
 
 - [read-frog](https://github.com/mengxi-ream/read-frog) — GPL-3.0。この拡張機能を作るうえで多くを学んだ、優れたプロジェクトです。
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT。プロバイダーのロゴ、モデル提供元のアイコン、およびモデルとアイコンの対応表。商標は各権利者に帰属し、選択したサービスを示す目的でのみ使用しています。
+- [llama.cpp ブランド素材](https://github.com/ggml-org/llama-brand) — llama.cpp のロゴ。テーマに合わせた単色で表示し、llama.cpp を示す目的で ggml-org の許諾に基づき使用しています。
 
 <a id="license"></a>
 ## ライセンス

@@ -11,6 +11,7 @@ export function httpError(status: number, engine: string): TranslationProviderEr
     message: `${engine}: HTTP ${status}`,
     retryable: kind === 'rate-limit' || kind === 'server',
     status,
+    keyless: true,
   });
 }
 

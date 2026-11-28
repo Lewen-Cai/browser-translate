@@ -101,6 +101,7 @@ Catatan rilis ada di [changelog](../CHANGELOG.md); laporan bug dan permintaan fi
 
 - [read-frog](https://github.com/mengxi-ream/read-frog) — GPL-3.0; proyek luar biasa yang menjadi tempat kami banyak belajar saat membangun ekstensi ini.
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT; logo penyedia, ikon vendor model, dan tabel yang mencocokkan model dengan ikonnya. Merek dagang tetap milik pemiliknya masing-masing dan hanya mengidentifikasi layanan yang dipilih.
+- [Aset merek llama.cpp](https://github.com/ggml-org/llama-brand) — logo llama.cpp, satu warna yang mengikuti tema, dipakai dengan izin ggml-org untuk mengidentifikasi llama.cpp.
 
 <a id="license"></a>
 ## Lisensi

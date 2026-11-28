@@ -23,6 +23,8 @@ import { languageName, normalizeTargetLanguage } from '~/core/language/targets';
 import { t as i18nT, resolveLocale } from '~/i18n';
 import { fetchLatestRelease } from '~/core/update/github';
 import { isUpdateAvailable } from '~/core/update/version';
+import { describeFailure, failureKindForStatus } from '~/i18n/errors';
+import type { Locale } from '~/i18n/strings';
 import type { Request, TranslateRequest, TranslateBatchRequest } from '~/messaging/types';
 
 /** Parallel requests the free engines get per batch — they are far cheaper and
@@ -225,17 +227,19 @@ function routeProblemMessage(problem: RouteProblem, uiLanguage: string): string 
  * the mode is not configured until the user chooses another model.
  */
 function translationErrorReply(error: unknown, uiLanguage: string): { message: string; kind: string } {
-  const locale = () => resolveLocale(uiLanguage, typeof navigator !== 'undefined' ? navigator.language : 'en');
+  const locale = resolveLocale(uiLanguage, typeof navigator !== 'undefined' ? navigator.language : 'en');
   if (error instanceof InvalidModelOutputError) {
-    return { message: i18nT('invalidModelOutput', locale()), kind: 'parse' };
+    return { message: i18nT('invalidModelOutput', locale), kind: 'parse' };
   }
+  // The raw error, for whoever opens the console: the reader gets a sentence.
+  console.warn('[BrowserTranslate] translation failed:', error);
   if (error instanceof TranslationProviderError) {
-    if (error.info.kind === 'model-gone') {
-      return { message: `${i18nT('errorModelGone', locale())} (${error.message})`, kind: 'config' };
-    }
-    return { message: error.message, kind: error.info.kind };
+    const { kind, status, keyless } = error.info;
+    const message = describeFailure({ kind, status, keyless, detail: error.message }, locale);
+    return { message, kind: kind === 'model-gone' ? 'config' : kind };
   }
-  return { message: error instanceof Error ? error.message : String(error), kind: 'unknown' };
+  const detail = error instanceof Error ? error.message : String(error);
+  return { message: describeFailure({ kind: 'unknown', detail }, locale), kind: 'unknown' };
 }
 
 async function handleTranslateBatch(
@@ -421,6 +425,7 @@ async function handlePing(
 ): Promise<void> {
   const data = await client.loadAppData();
   const cfg = data.providers[provider];
+  const locale = resolveLocale(data.settings.uiLanguage, typeof navigator !== 'undefined' ? navigator.language : 'en');
   const send = (payload: object) => {
     chrome.runtime.sendMessage(payload).catch(() => {});
   };
@@ -429,16 +434,16 @@ async function handlePing(
   // single "the API" left to guess at, and each row on the Providers page
   // reports on itself.
   if (isMtEngineId(provider)) {
-    await pingMtEngine(provider, requestId, send);
+    await pingMtEngine(provider, requestId, send, locale);
     return;
   }
 
   if (!cfg.baseUrl) {
-    send({ type: 'ping:error', requestId, message: 'Base URL is empty' });
+    send({ type: 'ping:error', requestId, message: i18nT('errorNoBaseUrl', locale) });
     return;
   }
-  if (PROVIDERS[provider].needsKey && !cfg.apiKey) {
-    send({ type: 'ping:error', requestId, message: 'API Key is empty' });
+  if (PROVIDERS[provider].key === 'required' && !cfg.apiKey) {
+    send({ type: 'ping:error', requestId, message: i18nT('errorNoKey', locale) });
     return;
   }
 
@@ -461,12 +466,18 @@ async function handlePing(
     const latencyMs = Date.now() - startedAt;
 
     if (!response.ok) {
-      let detail = `HTTP ${response.status}`;
+      let detail: string | undefined;
       try {
         const j = await response.json();
-        if (j?.error?.message) detail = String(j.error.message).slice(0, 200);
+        if (j?.error?.message) detail = String(j.error.message);
       } catch { /* not JSON */ }
-      send({ type: 'ping:error', requestId, status: response.status, message: detail });
+      // The status is shown beside the message on the settings page.
+      const message = describeFailure(
+        { kind: failureKindForStatus(response.status), status: response.status, detail },
+        locale,
+        { withStatus: false },
+      );
+      send({ type: 'ping:error', requestId, status: response.status, message });
       return;
     }
 
@@ -500,8 +511,8 @@ async function handlePing(
     });
   } catch (e) {
     clearTimeout(timeout);
-    const msg = (e as Error).name === 'AbortError' ? 'Timeout' : (e as Error).message || 'Network error';
-    send({ type: 'ping:error', requestId, message: msg });
+    const kind = (e as Error).name === 'AbortError' ? 'timeout' : 'network';
+    send({ type: 'ping:error', requestId, message: describeFailure({ kind }, locale) });
   }
 }
 
@@ -515,6 +526,7 @@ async function pingMtEngine(
   engineId: MtEngineId,
   requestId: string,
   send: (payload: object) => void,
+  locale: Locale,
 ): Promise<void> {
   const engine = getMtEngine(engineId);
   const ctl = new AbortController();
@@ -529,7 +541,7 @@ async function pingMtEngine(
     });
     clearTimeout(timeout);
     if (!translated) {
-      send({ type: 'ping:error', requestId, message: `${engine.label}: empty response` });
+      send({ type: 'ping:error', requestId, message: i18nT('errorEmptyResponse', locale) });
       return;
     }
     send({
@@ -543,9 +555,12 @@ async function pingMtEngine(
   } catch (e) {
     clearTimeout(timeout);
     const message = (e as Error).name === 'AbortError'
-      ? 'Timeout'
-      : (e as Error).message || 'Network error';
-    send({ type: 'ping:error', requestId, message });
+      ? describeFailure({ kind: 'timeout' }, locale)
+      : e instanceof TranslationProviderError
+        ? describeFailure({ kind: e.info.kind, keyless: e.info.keyless, detail: e.message }, locale, { withStatus: false })
+        : describeFailure({ kind: 'network' }, locale);
+    const status = e instanceof TranslationProviderError ? e.info.status : undefined;
+    send({ type: 'ping:error', requestId, ...(status && { status }), message });
   }
 }
 

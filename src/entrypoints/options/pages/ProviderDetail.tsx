@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useAppStore } from '~/storage/store';
 import { Input } from '~/ui/components/Input';
 import { Select } from '~/ui/components/Select';
+import { ProviderSelect } from '~/ui/components/ProviderSelect';
 import { Switch } from '~/ui/components/Switch';
 import { SectionHeader } from '~/ui/components/SectionHeader';
 import { ProviderIcon } from '~/ui/ProviderIcon';
@@ -9,12 +10,14 @@ import { ChevronRight, Eye, EyeOff, KeyRound, SlidersHorizontal, Sparkles } from
 import { dialectOptions, thinkingOptions } from '~/ui/thinkingOptions';
 import { useT } from '~/i18n';
 import { PROVIDERS, type ProviderId } from '~/core/providers/registry';
-import { dialectIsChosen, isProviderReady, supportsThinking } from '~/core/providers/resolve';
-import type { ThinkingDialect } from '~/core/providers/thinking';
+import { dialectIsChosen, effectiveDialect, isProviderReady, supportsThinking } from '~/core/providers/resolve';
+import { clampThinking, type ThinkingDialect } from '~/core/providers/thinking';
 import type { ProviderConfig, ThinkingSetting } from '~/storage/schema';
 import { AvailableModels, KeptModels } from './ModelList';
 import { credentialsOf, useProviderProbe, type Probe } from './useProviderProbe';
 import { useProviderToggle } from './useProviderToggle';
+import { SelfHostingHint } from './SelfHostingHint';
+import { CustomThinkingFields } from './CustomThinkingFields';
 import { cn } from '~/lib/cn';
 
 interface Props {
@@ -111,7 +114,8 @@ export function ProviderDetail({ id, onBack }: Props) {
           <ProviderIcon id={id} size={30} />
           <div class="min-w-0 flex-1">
             <h2 class="truncate text-base font-semibold text-ap-fg">{def.label}</h2>
-            <ConnectionStatus probe={probe} credentials={credentialsOf(config)} />
+            <ConnectionStatus probe={probe} credentials={credentialsOf(config)} keySent={Boolean(config.apiKey)}
+              keyless={def.key === 'none'} />
           </div>
           <div class="flex shrink-0 items-center gap-2">
             <span class="text-sm text-ap-muted">{t('providerEnabledLabel')}</span>
@@ -165,7 +169,7 @@ export function ProviderDetail({ id, onBack }: Props) {
             />
           )}
 
-          <div class={cn('grid gap-4', def.needsKey && 'lg:grid-cols-2')}>
+          <div class={cn('grid gap-4', def.key !== 'none' && 'lg:grid-cols-2')}>
             <Input
               label={t('baseUrl')}
               value={config.baseUrl}
@@ -177,11 +181,14 @@ export function ProviderDetail({ id, onBack }: Props) {
               onInput={(e) => set({ baseUrl: (e.target as HTMLInputElement).value })}
             />
 
-            {def.needsKey && (
+            {def.key !== 'none' && (
               <div class="flex items-end gap-2">
                 <div class="min-w-0 flex-1">
                   <Input
-                    label={t('apiKey')}
+                    // A self-hosted server may or may not check a key; an
+                    // empty field sends no Authorization header at all.
+                    label={def.key === 'optional' ? t('apiKeyOptional') : t('apiKey')}
+                    placeholder={def.key === 'optional' ? t('apiKeyOptionalPlaceholder') : undefined}
                     type={showKey ? 'text' : 'password'}
                     value={config.apiKey}
                     mono
@@ -199,6 +206,10 @@ export function ProviderDetail({ id, onBack }: Props) {
               </div>
             )}
           </div>
+
+          {/* Only the self-hosted row: a cloud vendor's or a custom endpoint's
+              setup is theirs to document. */}
+          {id === 'local' && <SelfHostingHint />}
         </div>
       </section>
 
@@ -219,34 +230,49 @@ export function ProviderDetail({ id, onBack }: Props) {
               the opposite case: only its operator knows what the software behind
               it reads, so the choice belongs to them. */}
           {dialectIsChosen(id) && (
-            <Select
-              label={t('thinkingDialect')}
-              value={config.thinkingDialect ?? 'none'}
-              hint={t('thinkingDialectHint')}
-              options={dialectOptions(t('thinkingDialectNone'))}
-              onChange={(e) =>
-                set({ thinkingDialect: (e.target as HTMLSelectElement).value as ThinkingDialect })
-              }
-            />
+            <div>
+              <ProviderSelect
+                label={t('thinkingDialect')}
+                value={config.thinkingDialect ?? 'none'}
+                options={dialectOptions(
+                  id === 'local' ? 'local' : 'custom',
+                  { none: t('thinkingDialectNone'), custom: t('thinkingCustomFields') },
+                  config.thinkingDialect,
+                )}
+                onChange={(value) => set({ thinkingDialect: value as ThinkingDialect })}
+                detailBelow
+                dense
+              />
+              <span class="mt-1 block text-2xs text-ap-muted">{t('thinkingDialectHint')}</span>
+            </div>
           )}
 
           <Select
             label={t('thinkingLabel')}
-            value={config.thinking ?? 'off'}
+            value={clampThinking(effectiveDialect(id, config), config.thinking ?? 'off')}
             disabled={!supportsThinking(id, config)}
             hint={
               supportsThinking(id, config)
                 ? t('thinkingDesc')
-                : dialectIsChosen(id)
-                  ? t('thinkingNeedsDialect')
-                  : t('thinkingUnsupported')
+                : config.thinkingDialect === 'custom' && dialectIsChosen(id)
+                  ? t('thinkingCustomFieldsNote')
+                  : dialectIsChosen(id)
+                    ? t('thinkingNeedsDialect')
+                    : t('thinkingUnsupported')
             }
-            options={thinkingOptions(t('thinkingOff'))}
+            options={thinkingOptions(effectiveDialect(id, config), { off: t('thinkingOff'), on: t('thinkingOn') })}
             onChange={(e) =>
               set({ thinking: (e.target as HTMLSelectElement).value as ThinkingSetting })
             }
           />
         </div>
+
+        {dialectIsChosen(id) && config.thinkingDialect === 'custom' && (
+          <CustomThinkingFields
+            value={config.thinkingFields ?? ''}
+            onChange={(text) => set({ thinkingFields: text })}
+          />
+        )}
       </section>
     </div>
   );
@@ -259,7 +285,11 @@ export function ProviderDetail({ id, onBack }: Props) {
  * status elsewhere waits for a model, but on this page the first thing worth
  * knowing is whether what was just pasted works.
  */
-function ConnectionStatus({ probe, credentials }: { probe: Probe; credentials: string }) {
+function ConnectionStatus({ probe, credentials, keySent, keyless }: {
+  probe: Probe; credentials: string; keySent: boolean;
+  /** A free service: a refusal is a block, never a key problem. */
+  keyless: boolean;
+}) {
   const t = useT();
   const stale = (probe.state === 'ok' || probe.state === 'error') && probe.credentials !== credentials;
   const [dot, text, detail] =
@@ -269,7 +299,9 @@ function ConnectionStatus({ probe, credentials }: { probe: Probe; credentials: s
         ? ['animate-pulse bg-amber-500', t('statusChecking'), '']
         : probe.state === 'ok'
           ? ['bg-ap-success', t('statusConnected'), `${probe.latencyMs}ms`]
-          : ['bg-ap-danger', t('statusOffline'), probe.status ? `HTTP ${probe.status}` : ''];
+          : (probe.status === 401 || probe.status === 403) && !keyless
+            ? ['bg-ap-danger', t(keySent ? 'statusUnauthorized' : 'statusKeyRequired'), `HTTP ${probe.status}`]
+            : ['bg-ap-danger', t('statusOffline'), probe.status ? `HTTP ${probe.status}` : ''];
   return (
     <div
       class="mt-0.5 flex items-center gap-1.5 text-xs text-ap-muted"

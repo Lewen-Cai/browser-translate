@@ -101,6 +101,7 @@ Les notes de version se trouvent dans le [journal des modifications](../CHANGELO
 
 - [read-frog](https://github.com/mengxi-ream/read-frog) — GPL-3.0 ; un excellent projet qui nous a beaucoup appris pendant la création de cette extension.
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT ; logos des fournisseurs, icônes des éditeurs de modèles et la table qui associe chaque modèle à son icône. Les marques appartiennent à leurs propriétaires respectifs et servent uniquement à identifier le service choisi.
+- [Ressources de marque llama.cpp](https://github.com/ggml-org/llama-brand) — le logo de llama.cpp, en une seule couleur qui suit le thème, utilisé avec l’autorisation de ggml-org pour identifier llama.cpp.
 
 <a id="license"></a>
 ## Licence

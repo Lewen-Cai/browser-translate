@@ -29,7 +29,7 @@ const sections = [
   'quick-start', 'privacy', 'documentation', 'acknowledgements', 'license',
 ];
 const DEVELOP = 'readmes/develop';
-const developDocs = ['README.md', 'usage.md', 'free-services.md', 'architecture.md', 'building.md'];
+const developDocs = ['README.md', 'usage.md', 'free-services.md', 'self-hosting.md', 'architecture.md', 'building.md'];
 const commands = ['pnpm install', 'pnpm dev', 'pnpm dev:firefox', 'pnpm test', 'pnpm test:run', 'pnpm typecheck', 'pnpm lint', 'pnpm build', 'pnpm build:firefox', 'pnpm zip', 'pnpm zip:firefox'];
 
 /** Check spelling/case even on Windows, where existsSync alone is case-insensitive. */

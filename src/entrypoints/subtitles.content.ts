@@ -3,6 +3,7 @@ import { subtitleSiteFor } from './content/videoSubs/sites';
 import type { SubtitleSite } from './content/videoSubs/site';
 import { removeSubsButton } from './content/videoSubs/button';
 import { detached, extensionAlive } from './content/extensionContext';
+import { errorText } from './content/errorText';
 import { StorageClient } from '~/storage/client';
 import {
   DEFAULT_SUBTITLE_POSITION,
@@ -164,6 +165,7 @@ export default defineContentScript({
           back: t('back', locale),
         },
         notify: (msg) => console.info('[BrowserTranslate]', msg),
+        describeError: (error) => errorText(error, locale),
       });
       attachWhenPlayerReady(subs, site);
     }

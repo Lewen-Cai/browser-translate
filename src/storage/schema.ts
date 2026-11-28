@@ -47,6 +47,12 @@ export interface ProviderConfig {
    * model decides. Ignored where the registry does know, and undefined ≡ none.
    */
   thinkingDialect?: ThinkingDialect;
+  /**
+   * The request-body fields of the `custom` dialect, as the JSON the user
+   * typed. Kept as text so a half-typed object survives a reload; read through
+   * `parseCustomFields`, which sends nothing for anything but an object.
+   */
+  thinkingFields?: string;
   /** Whether routing may pick it. */
   enabled: boolean;
 }

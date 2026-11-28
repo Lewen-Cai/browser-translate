@@ -61,7 +61,7 @@ export function ApiStatusIndicator({
   const showLabel = !compact || (state.kind !== 'ready' && state.kind !== 'checking');
 
   return (
-    <div class="flex items-center gap-1.5" title={tooltipFor(state)}>
+    <div class="flex items-center gap-1.5" title={tooltipFor(state, t)}>
       <span class={`w-1.5 h-1.5 shrink-0 rounded-full ${dotClass}`} />
       {showLabel && (
         <span class="text-2xs font-mono uppercase tracking-wider text-ap-muted">{label}</span>
@@ -85,16 +85,24 @@ function render(state: StatusState, t: TFn): { dotClass: string; label: string }
       return { dotClass: 'bg-amber-500', label: t('statusModelMissing').toUpperCase() };
     case 'offline':
       return { dotClass: 'bg-ap-danger', label: t('statusOffline').toUpperCase() };
+    case 'unauthorized':
+      return {
+        dotClass: 'bg-ap-danger',
+        label: t(state.keySent ? 'statusUnauthorized' : 'statusKeyRequired').toUpperCase(),
+      };
   }
 }
 
-function tooltipFor(state: StatusState): string | undefined {
+function tooltipFor(state: StatusState, t: TFn): string | undefined {
+  if (state.kind === 'unauthorized') {
+    return `${state.status} · ${state.message}`;
+  }
   if (state.kind === 'offline') {
     return state.status ? `${state.status} · ${state.message}` : state.message;
   }
   if (state.kind === 'model-missing') {
     const list = state.availableModels.slice(0, 8).join(', ');
-    return `${state.configuredModel} not in list. Available: ${list}${state.availableModels.length > 8 ? ' …' : ''}`;
+    return `${t('statusModelMissing')}: ${state.configuredModel} · ${t('modelsAvailable')}: ${list}${state.availableModels.length > 8 ? ' …' : ''}`;
   }
   return undefined;
 }

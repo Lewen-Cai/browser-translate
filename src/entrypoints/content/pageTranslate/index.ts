@@ -11,6 +11,8 @@ const FLUSH_DEBOUNCE_MS = 150;
 interface PageTranslatorDeps {
   getTargetLang: () => string;
   strings: { translateFailed: string; retry: string };
+  /** A failed translation, in the reader's language: why, not just that it failed. */
+  describeError?: (error: unknown) => string;
 }
 
 export interface PageTranslator {
@@ -98,8 +100,10 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
       blocks.forEach((b, i) => injector.setTranslation(b, translations[i] ?? ''));
     } catch (e) {
       if (myEpoch !== epoch) return; // stale failure from a previous session — do not touch the live one
-      // A configuration problem says what to change rather than "failed".
-      const message = isConfigError(e) ? e.message : deps.strings.translateFailed;
+      // Say why — a configuration problem says what to change — rather than
+      // a bare "failed".
+      const message = deps.describeError?.(e)
+        ?? (isConfigError(e) ? e.message : deps.strings.translateFailed);
       blocks.forEach((b) => {
         injector.setError(b, message, deps.strings.retry, () => {
           injector.resetToLoading(b);

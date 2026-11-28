@@ -108,6 +108,7 @@
 
 - [read-frog](https://github.com/mengxi-ream/read-frog) — GPL-3.0；开发本扩展时学习借鉴的优秀项目。
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT；提供服务商标志、模型厂商图标，以及模型与图标的对应表。商标归各自权利人所有，仅用于标识所选服务。
+- [llama.cpp 品牌素材](https://github.com/ggml-org/llama-brand) — llama.cpp 的标志，以随主题变化的单色显示，依 ggml-org 的授权用于标识 llama.cpp。
 
 <a id="license"></a>
 ## 许可证

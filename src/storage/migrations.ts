@@ -135,10 +135,12 @@ function normalizeRow(id: ProviderId, value: unknown): ProviderConfig {
   const row = value as Partial<ProviderConfig> & {
     thinking?: unknown;
     thinkingDialect?: unknown;
+    thinkingFields?: unknown;
     models?: unknown;
   };
   const thinkingOk = row.thinking === undefined || isThinkingSetting(row.thinking);
   const dialectOk = row.thinkingDialect === undefined || isThinkingDialect(row.thinkingDialect);
+  const fieldsOk = row.thinkingFields === undefined || typeof row.thinkingFields === 'string';
   // A row from before v0.2.3 has a single `model` and no list; this turns it
   // into a one-item list and keeps the default on the list from then on.
   const modelSet = normalizeModelSet(row.model, row.models);
@@ -146,7 +148,9 @@ function normalizeRow(id: ProviderId, value: unknown): ProviderConfig {
   // may legitimately lack, and a row carrying one must still be recognised as
   // sound. Rebuilding a sound row returns a new reference, which the client
   // reads as "migrated" and writes back — every load, forever.
-  const optional = (row.thinking === undefined ? 0 : 1) + (row.thinkingDialect === undefined ? 0 : 1);
+  const optional = (row.thinking === undefined ? 0 : 1)
+    + (row.thinkingDialect === undefined ? 0 : 1)
+    + (row.thinkingFields === undefined ? 0 : 1);
   const clean =
     typeof row.baseUrl === 'string' &&
     typeof row.apiKey === 'string' &&
@@ -154,6 +158,7 @@ function normalizeRow(id: ProviderId, value: unknown): ProviderConfig {
     typeof row.enabled === 'boolean' &&
     thinkingOk &&
     dialectOk &&
+    fieldsOk &&
     Object.keys(row).length === 5 + optional;
   if (clean) return value as ProviderConfig;
   const models = modelSet ?? { model: row.model as string, models: row.models as string[] };
@@ -164,6 +169,7 @@ function normalizeRow(id: ProviderId, value: unknown): ProviderConfig {
     models: models.models,
     ...(isThinkingSetting(row.thinking) && { thinking: row.thinking }),
     ...(isThinkingDialect(row.thinkingDialect) && { thinkingDialect: row.thinkingDialect }),
+    ...(typeof row.thinkingFields === 'string' && { thinkingFields: row.thinkingFields }),
     enabled: typeof row.enabled === 'boolean' ? row.enabled : fallback.enabled,
   };
 }

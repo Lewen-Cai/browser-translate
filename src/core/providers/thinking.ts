@@ -17,6 +17,7 @@ import type { ThinkingLevel, ThinkingSetting } from '~/storage/schema';
  */
 export const THINKING_DIALECTS = [
   'none',
+  'chat-template',
   'effort',
   'effort-capped',
   'thinking-effort',
@@ -24,6 +25,7 @@ export const THINKING_DIALECTS = [
   'thinking-budget',
   'enable-thinking',
   'reasoning-object',
+  'custom',
 ] as const;
 
 export type ThinkingDialect = (typeof THINKING_DIALECTS)[number];
@@ -39,6 +41,7 @@ export function isThinkingDialect(value: unknown): value is ThinkingDialect {
  */
 export const DIALECT_WIRE_LABEL: Record<ThinkingDialect, string> = {
   'none': '—',
+  'chat-template': 'chat_template_kwargs',
   'effort': 'reasoning_effort',
   'effort-capped': 'reasoning_effort (low/medium/high)',
   'thinking-effort': 'thinking.type + reasoning_effort',
@@ -46,7 +49,59 @@ export const DIALECT_WIRE_LABEL: Record<ThinkingDialect, string> = {
   'thinking-budget': 'thinking.budget_tokens',
   'enable-thinking': 'enable_thinking + thinking_budget',
   'reasoning-object': 'reasoning{}',
+  'custom': '{ … }',
 };
+
+/**
+ * The fields of a `custom` dialect, from the JSON the user typed: an object, or
+ * null for anything else — empty, malformed, an array, a bare value. A request
+ * then carries nothing, rather than something the user did not mean.
+ */
+export function parseCustomFields(text: string | undefined): Record<string, unknown> | null {
+  if (!text?.trim()) return null;
+  try {
+    const value: unknown = JSON.parse(text);
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
+    return Object.keys(value).length > 0 ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The levels each dialect can actually tell apart, in order — what the level
+ * picker offers. Read off `dialectPatch`: a capped scale stops at high, a
+ * template switch is on or off, and offering a level that is sent as another
+ * would promise a difference there is not.
+ */
+export const DIALECT_LEVELS: Record<ThinkingDialect, readonly ThinkingSetting[]> = {
+  'none': ['off'],
+  'custom': ['off'],
+  'chat-template': ['off', 'high'],
+  'effort': ['off', 'low', 'medium', 'high', 'xhigh'],
+  'effort-capped': ['off', 'low', 'medium', 'high'],
+  'reasoning-object': ['off', 'low', 'medium', 'high'],
+  'thinking-effort': ['off', 'low', 'medium', 'high', 'xhigh', 'max'],
+  'thinking-enabled-effort': ['off', 'low', 'medium', 'high', 'xhigh', 'max'],
+  'thinking-budget': ['off', 'low', 'medium', 'high', 'xhigh', 'max'],
+  'enable-thinking': ['off', 'low', 'medium', 'high', 'xhigh', 'max'],
+};
+
+/**
+ * A stored level as the dialect will actually send it: the highest level it
+ * offers that does not exceed the stored one, or its "on" where it is only a
+ * switch. A level chosen under another dialect therefore shows as what goes on
+ * the wire, not as an option the picker no longer has.
+ */
+export function clampThinking(dialect: ThinkingDialect, setting: ThinkingSetting): ThinkingSetting {
+  const levels = DIALECT_LEVELS[dialect];
+  if (levels.includes(setting)) return setting;
+  if (setting === 'off') return 'off';
+  const order = ['off', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+  const rank = order.indexOf(setting);
+  const below = levels.filter((l) => order.indexOf(l) <= rank);
+  return below.at(-1) === 'off' ? (levels[1] ?? 'off') : (below.at(-1) ?? 'off');
+}
 
 /** Token budgets for the tiered levels on budget-based dialects. */
 const THINKING_BUDGETS: Record<ThinkingLevel, number> = {
@@ -67,7 +122,14 @@ function cappedEffort(setting: ThinkingLevel): 'low' | 'medium' | 'high' {
  * the dialect is 'none' — nothing is sent then, because an unknown field can
  * 400 on a strict API.
  *
- * Verified against provider docs 2026-08:
+ * Verified against provider docs 2026-08, and server source 2026-11:
+ * - `chat-template` (llama.cpp, vLLM, SGLang, mlx-lm): the server hands
+ *   `chat_template_kwargs` to the model's chat template. Models disagree on
+ *   the variable — Qwen3/3.5, GLM and Gemma 4 read `enable_thinking`,
+ *   DeepSeek V3.1/3.2 and Kimi K2.5 read `thinking` — and a template ignores
+ *   one it does not use, so both are sent. There is no common effort field,
+ *   so every level above off is simply "on". Ollama and LM Studio do not
+ *   pass the field on; they read `reasoning_effort` (`effort`).
  * - `thinking-effort` (DeepSeek): thinking.type disables; reasoning_effort tiers.
  * - `thinking-enabled-effort` (Zhipu): the same two fields, but the tier only
  *   takes effect alongside an explicit `thinking.type: 'enabled'`.
@@ -89,6 +151,10 @@ export function dialectPatch(
   setting: ThinkingSetting,
 ): Record<string, unknown> | null {
   switch (dialect) {
+    case 'chat-template': {
+      const on = setting !== 'off';
+      return { chat_template_kwargs: { enable_thinking: on, thinking: on } };
+    }
     case 'thinking-effort':
       return setting === 'off' ? { thinking: { type: 'disabled' } } : { reasoning_effort: setting };
     case 'thinking-enabled-effort':
@@ -111,6 +177,9 @@ export function dialectPatch(
       return { reasoning_effort: setting === 'off' ? 'none' : cappedEffort(setting) };
     case 'effort':
       return { reasoning_effort: setting === 'off' ? 'none' : setting === 'max' ? 'xhigh' : setting };
+    // The user's own fields, sent as typed whatever the level — see
+    // `parseCustomFields`; the request builder supplies them.
+    case 'custom':
     case 'none':
       return null;
   }

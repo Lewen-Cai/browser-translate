@@ -80,6 +80,15 @@ describe('OpenAICompatibleProvider (non-streaming)', () => {
     expect(result.sawDone).toBe(true);
   });
 
+  it('drops a reasoning block from a whole answer too', async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: '<think>x</think>\n\nBonjour' } }] }), { status: 200 }),
+    );
+    const p = makeProvider();
+    const result = await collect(p.translate({ ...prompts, temperature: 0.3, stream: false }));
+    expect(result.full).toBe('Bonjour');
+  });
+
   it('includes custom headers if provided', async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
       new Response(JSON.stringify({ choices: [{ message: { content: 'x' } }] }), { status: 200 }),
@@ -223,6 +232,33 @@ describe('OpenAICompatibleProvider (streaming)', () => {
     const p = makeProvider();
     const result = await collect(p.translate({ ...prompts, temperature: 0.3, stream: true }));
     expect(result.full).toBe('AB');
+  });
+
+  it('drops a reasoning block that arrives in the content', async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      sseResponse([
+        'data: {"choices":[{"delta":{"content":"<think>"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"French, then."}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"</think>\\n\\n"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"Bonjour"}}]}\n\n',
+      ]),
+    );
+    const p = makeProvider();
+    const result = await collect(p.translate({ ...prompts, temperature: 0.3, stream: true }));
+    expect(result.full).toBe('Bonjour');
+    expect(result.sawDone).toBe(true);
+  });
+
+  it('fails, rather than answer with nothing, when the reasoning never ended', async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      sseResponse([
+        'data: {"choices":[{"delta":{"content":"<think>"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"out of tokens"}}]}\n\n',
+      ]),
+    );
+    const p = makeProvider();
+    await expect(collect(p.translate({ ...prompts, temperature: 0.3, stream: true })))
+      .rejects.toMatchObject({ info: { kind: 'parse' } });
   });
 
   it('stops at [DONE] marker', async () => {

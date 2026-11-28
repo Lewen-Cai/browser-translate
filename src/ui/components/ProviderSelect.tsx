@@ -10,6 +10,11 @@ export interface ProviderOption {
   value: string;
   label: string;
   iconId: ProviderIconId;
+  /**
+   * Several marks in place of `iconId`, side by side — an option that stands
+   * for more than one product. An empty list leaves a blank of the same width.
+   */
+  marks?: readonly ProviderIconId[];
   group?: string;
   /** Secondary text after the label — the model, for a model-backed route. */
   detail?: string;
@@ -35,10 +40,17 @@ interface Props {
   placeholder?: string;
   /** Shown in the open list when there are no options at all. */
   emptyText?: string;
+  /**
+   * In the open list, put the detail on a line of its own under the label
+   * rather than after it — for details too long to share a line.
+   */
+  detailBelow?: boolean;
+  /** The height of a plain select, to sit level with one. */
+  dense?: boolean;
 }
 
 /** A compact accessible listbox, viewport-bounded even at the foot of a popup. */
-export function ProviderSelect({ label, value, options, onChange, disabled = false, inline, preferDetail, labelIcon: LabelIcon, placeholder, emptyText }: Props) {
+export function ProviderSelect({ label, value, options, onChange, disabled = false, inline, preferDetail, labelIcon: LabelIcon, placeholder, emptyText, detailBelow, dense }: Props) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ left: 0, top: 0, width: 0, maxHeight: 260, transform: 'none' });
   const root = useRef<HTMLDivElement>(null);
@@ -114,9 +126,10 @@ export function ProviderSelect({ label, value, options, onChange, disabled = fal
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); }
             if (e.key === 'Escape') close();
           }}
-          class={cn('flex h-9 w-full items-center gap-2 rounded-lg border bg-ap-surface px-2.5 text-sm text-ap-fg transition-colors',
+          class={cn('flex w-full items-center gap-2 border bg-ap-surface px-2.5 text-sm text-ap-fg transition-colors',
+            dense ? 'h-8 rounded-md' : 'h-9 rounded-lg',
             disabled && 'opacity-50', open ? 'border-ap-brand' : 'border-ap-border hover:border-ap-border-strong')}>
-          {selected && <ProviderIcon id={selected.iconId} size={16} />}
+          {selected && <Marks option={selected} />}
           <span id={`${id}-value`} class="flex min-w-0 flex-1 items-center text-left"
             title={selected?.detail ? `${selected.label} · ${selected.detail}` : undefined}>
             {preferDetail && selected?.detail
@@ -141,17 +154,34 @@ export function ProviderSelect({ label, value, options, onChange, disabled = fal
               onClick={() => { onChange(option.value); close(true); }}
               class={cn('flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-ap-fg/5 focus:bg-ap-fg/5',
                 option.value === value ? 'bg-ap-brand/10 text-ap-brand' : 'text-ap-fg')}>
-              <ProviderIcon id={option.iconId} size={16} />
-              <span class="flex min-w-0 flex-1 items-center">
-                <span class={option.detail ? 'shrink-0' : 'truncate'}>{option.label}</span>
-                {option.detail && <Detail option={option} />}
-              </span>
+              <Marks option={option} />
+              {detailBelow && option.detail
+                ? <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate">{option.label}</span>
+                    <span class="truncate font-mono text-2xs text-ap-muted">{option.detail}</span>
+                  </span>
+                : <span class="flex min-w-0 flex-1 items-center">
+                    <span class={option.detail ? 'shrink-0' : 'truncate'}>{option.label}</span>
+                    {option.detail && <Detail option={option} />}
+                  </span>}
               {option.value === value && <Check size={13} />}
             </button>
           </Fragment>)}
         </div>}
       </div>
     </div>
+  );
+}
+
+/** The option's mark, its several marks in a row, or a blank that keeps labels aligned. */
+function Marks({ option }: { option: ProviderOption }) {
+  const { marks } = option;
+  if (!marks) return <ProviderIcon id={option.iconId} size={16} />;
+  if (marks.length === 0) return <span class="inline-block h-4 w-4 shrink-0" aria-hidden="true" />;
+  return (
+    <span class="flex shrink-0 items-center gap-1">
+      {marks.map((id) => <ProviderIcon key={id} id={id} size={16} />)}
+    </span>
   );
 }
 

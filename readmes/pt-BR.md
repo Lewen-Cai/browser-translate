@@ -103,6 +103,7 @@ As notas de versão estão no [changelog](../CHANGELOG.md); bugs e pedidos vão 
 
 - [read-frog](https://github.com/mengxi-ream/read-frog) — GPL-3.0; um projeto excelente com o qual aprendemos ao desenvolver esta extensão.
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT; logos de provedores, ícones dos fabricantes de modelos e a tabela que associa os modelos a eles. As marcas pertencem aos respectivos donos e servem apenas para identificar o serviço selecionado.
+- [Recursos de marca do llama.cpp](https://github.com/ggml-org/llama-brand) — o logotipo do llama.cpp, em uma só cor que acompanha o tema, usado com permissão da ggml-org para identificar o llama.cpp.
 
 <a id="license"></a>
 ## Licença

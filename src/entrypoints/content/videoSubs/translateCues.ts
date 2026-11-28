@@ -45,7 +45,7 @@ export interface CueTranslatorDeps {
    * Called once when lines start failing, and again only after one has
    * succeeded in between.
    */
-  onTranslateError?: (message: string) => void;
+  onTranslateError?: (error: unknown) => void;
   /** Number of concurrent in-flight batches; the caller picks the value per engine
    *  (a free service fans out widest, cloud LLMs less, local least). */
   concurrency: number;
@@ -166,7 +166,7 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
           // dropped request is retried without anyone needing to hear of it.
           if (gaveUp && !reported) {
             reported = true;
-            deps.onTranslateError?.(e instanceof Error ? e.message : String(e));
+            deps.onTranslateError?.(e);
           }
           deps.onUpdate();
           // Leave the pool. The next pump (timeupdate fires several times a

@@ -14,6 +14,7 @@ import type { AppData, EngineRoute, GlobalSettings, ProvidersConfig } from '~/st
 import type { PageStateResponse } from '~/messaging/types';
 import { DEFAULT_CARD_SIZE, type CardSize } from '~/core/card/size';
 import { detached, extensionAlive } from './content/extensionContext';
+import { errorText } from './content/errorText';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -164,6 +165,7 @@ export default defineContentScript({
       pageTranslator = createPageTranslator({
         getTargetLang: () => targetLanguage,
         strings: { translateFailed: t('translateFailed', locale), retry: t('retry', locale) },
+        describeError: (error) => errorText(error, locale),
       });
       if (wasOn) pageTranslator.enable();
 

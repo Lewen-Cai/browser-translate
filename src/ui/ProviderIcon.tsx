@@ -28,9 +28,28 @@ import googleSvg from './brandIcons/google-color.svg?raw';
 import claudeSvg from './brandIcons/claude-color.svg?raw';
 import geminiSvg from './brandIcons/gemini-color.svg?raw';
 import opencodeSvg from './brandIcons/opencode.svg?raw';
-export type ProviderIconId = ProviderId;
+// Self-hosted servers, for the reasoning-parameter picker. mlx-lm has no mark
+// of its own and is Apple's, so it gets Apple's. Lobe has no llama.cpp mark:
+// that one is ggml-org's own (https://github.com/ggml-org/llama-brand), used
+// under its BRAND-USAGE grant to identify llama.cpp. Only the adaptations that
+// grant allows are made — single-colour rendering in currentColor, and 1em
+// sizing like the rest. The shape must not be altered or redrawn.
+import ollamaSvg from './brandIcons/ollama.svg?raw';
+import lmstudioSvg from './brandIcons/lmstudio.svg?raw';
+import vllmSvg from './brandIcons/vllm-color.svg?raw';
+import appleSvg from './brandIcons/apple.svg?raw';
+import llamaCppSvg from './brandIcons/llama-cpp.svg?raw';
+
+/** Software a self-hosted endpoint may run, as opposed to a provider. */
+export type ServerIconId = 'ollama' | 'lmstudio' | 'vllm' | 'llamacpp' | 'apple';
+export type ProviderIconId = ProviderId | ServerIconId;
 
 const BRAND_SVGS: Partial<Record<ProviderIconId, string>> = {
+  ollama: ollamaSvg,
+  lmstudio: lmstudioSvg,
+  vllm: vllmSvg,
+  llamacpp: llamaCppSvg,
+  apple: appleSvg,
   openai: openaiSvg,
   deepseek: deepseekSvg,
   moonshot: kimiSvg,

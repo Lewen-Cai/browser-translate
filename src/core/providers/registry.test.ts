@@ -75,8 +75,20 @@ describe('browser reachability', () => {
 });
 
 describe('keys and endpoints', () => {
-  it('asks for no key from the services or a self-hosted runtime', () => {
-    for (const id of [...SERVICE_IDS, 'local'] as const) expect(PROVIDERS[id].needsKey).toBe(false);
+  it('asks for no key from the services', () => {
+    for (const id of SERVICE_IDS) expect(PROVIDERS[id].key).toBe('none');
+  });
+
+  it('offers a key to a self-hosted runtime or custom endpoint without requiring one', () => {
+    expect(PROVIDERS.local.key).toBe('optional');
+    expect(PROVIDERS.custom.key).toBe('optional');
+  });
+
+  it('requires a key from every cloud vendor', () => {
+    for (const id of LLM_IDS) {
+      if (id === 'local' || id === 'custom') continue;
+      expect(PROVIDERS[id].key).toBe('required');
+    }
   });
 
   it('gives every cloud model at least one endpoint to start from', () => {

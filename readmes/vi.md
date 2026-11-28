@@ -101,6 +101,7 @@ Ghi chú phát hành nằm trong [nhật ký thay đổi](../CHANGELOG.md); báo
 
 - [read-frog](https://github.com/mengxi-ream/read-frog) — GPL-3.0; một dự án xuất sắc mà chúng tôi đã học hỏi rất nhiều khi xây dựng tiện ích này.
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT; logo nhà cung cấp, biểu tượng hãng phát triển mô hình và bảng ghép mô hình với các biểu tượng đó. Nhãn hiệu thuộc về chủ sở hữu tương ứng và chỉ dùng để nhận diện dịch vụ được chọn.
+- [Tài nguyên thương hiệu llama.cpp](https://github.com/ggml-org/llama-brand) — logo llama.cpp, hiển thị một màu theo giao diện, được dùng theo sự cho phép của ggml-org để nhận diện llama.cpp.
 
 <a id="license"></a>
 ## Giấy phép

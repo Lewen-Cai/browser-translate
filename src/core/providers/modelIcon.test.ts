@@ -41,6 +41,18 @@ describe('modelIconName', () => {
     expect(modelIconName(id)).toBe(icon);
   });
 
+  it("knows Tencent's HY- names for Hunyuan, which Lobe's table does not", () => {
+    for (const id of ['hy-mt2', 'HY-MT1.5-7B', 'tencent/HY-MT1.5-1.8B', 'hf.co/tencent/x:hy-mt2']) {
+      expect(modelIconName(id), id).toBe('hunyuan');
+    }
+    expect(modelIconName('hunyuan-turbos')).toBe('hunyuan');
+  });
+
+  it('does not take every hy- inside a word for Hunyuan', () => {
+    expect(modelIconName('why-not')).not.toBe('hunyuan');
+    expect(modelIconName('rhythm-hy-model')).not.toBe('hunyuan');
+  });
+
   it('returns null when nothing in the id names a vendor', () => {
     expect(modelIconName('my-finetune-v2')).toBeNull();
     expect(modelIconName('  ')).toBeNull();

@@ -34,7 +34,7 @@ export function useProviderProbe(id: ProviderId, cfg: ProviderConfig) {
   const [nonce, setNonce] = useState(0);
   const seq = useRef(0);
   const credentials = credentialsOf(cfg);
-  const askable = Boolean(cfg.baseUrl) && (!PROVIDERS[id].needsKey || Boolean(cfg.apiKey));
+  const askable = Boolean(cfg.baseUrl) && (PROVIDERS[id].key !== 'required' || Boolean(cfg.apiKey));
   const first = useRef(true);
 
   useEffect(() => {

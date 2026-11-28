@@ -101,6 +101,7 @@ Firefox 140 이상이 필요합니다. Mozilla가 서명한 최신 `…-firefox.
 
 - [read-frog](https://github.com/mengxi-ream/read-frog) — GPL-3.0. 이 확장 프로그램을 만들며 많은 것을 배운 훌륭한 프로젝트입니다.
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT. 제공업체 로고, 모델 개발사 아이콘, 모델과 아이콘을 연결하는 표를 사용합니다. 상표는 각 소유자에게 있으며 선택한 서비스를 식별하는 용도로만 쓰입니다.
+- [llama.cpp 브랜드 자료](https://github.com/ggml-org/llama-brand) — llama.cpp 로고이며, 테마에 맞춘 단색으로 표시하고 llama.cpp를 나타내는 용도로 ggml-org의 허락에 따라 사용합니다.
 
 <a id="license"></a>
 ## 라이선스

@@ -47,9 +47,9 @@ English targets are **United States, United Kingdom and Australia**; old generic
 
 - **Free translation services** — Microsoft and Google. No key needed. Like everything else they start switched off, and no mode has an engine until you choose one, so no text leaves the browser until you switch a service on and choose it. Read the [notice](./free-services.md) before relying on them.
 - **Cloud APIs · bring your own key** — OpenAI, Claude, Gemini, DeepSeek, Moonshot, Zhipu, Qwen, SiliconFlow, OpenRouter, Mistral and opencode.
-- **Local & custom** — LM Studio, Ollama, llama.cpp, vLLM and any other OpenAI-compatible endpoint.
+- **Local & custom** — LM Studio, Ollama, llama.cpp, vLLM and any other OpenAI-compatible endpoint, on this computer or another one on your network. [Self-hosted models](./self-hosting.md) covers what such a server has to allow.
 
-Open a provider and enter its API key (local runtimes need none). Once the endpoint answers, the models it offers are listed beside yours, with a search box and each model's vendor icon. Add as many as you like. A provider being set up switches itself on as soon as its key works and a model is chosen; one you have switched off stays off. Removing a provider's last model switches it off. Enabled rows report connection status and latency; that check contacts the provider.
+Open a provider and enter its API key. For **Local model** and **Custom** the key is optional: leave it empty for a server that has none. Once the endpoint answers, the models it offers are listed beside yours, with a search box and each model's vendor icon. Add as many as you like. A provider being set up switches itself on as soon as its key works and a model is chosen; one you have switched off stays off. Removing a provider's last model switches it off. Enabled rows report connection status and latency; that check contacts the provider.
 
 **Translation → Translation engines** assigns a provider *and model* to selection cards, full pages and subtitles independently — for example a strong model for selections and a cheap one for whole pages, under the same OpenRouter key. Each model's results are cached separately. Settings from v0.2.2 carry over: each mode keeps the provider and the model it was using.
 
@@ -59,7 +59,7 @@ Endpoint choices distinguish regions and plans: for example, opencode Zen/Go and
 
 ## Thinking controls
 
-Where supported, the extension requests thinking off by default and offers **Low / Medium / High / XHigh / Max** levels mapped to provider parameters. For custom/local servers, select the parameter dialect or leave **Send nothing**. When no supported control is sent, the server's default applies. Actual support, latency and reasoning-token billing depend on the endpoint/model, not just the UI setting.
+Where supported, the extension requests thinking off by default and offers **Low / Medium / High / XHigh / Max** levels mapped to provider parameters. For custom/local servers, select the parameter dialect or leave **Send nothing**; each option names the servers that read it, and [Self-hosted models](./self-hosting.md#reasoning-models) lists which to pick. When no supported control is sent, the server's default applies. Actual support, latency and reasoning-token billing depend on the endpoint/model, not just the UI setting.
 
 ## Your base prompt
 

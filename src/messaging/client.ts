@@ -149,7 +149,7 @@ export function translateBatch(
         reject(new TranslationRequestError(m.message, m.kind));
       }
     };
-    const timer = setTimeout(() => { cleanup(); reject(new Error('Batch timeout')); }, timeoutMs);
+    const timer = setTimeout(() => { cleanup(); reject(new TranslationRequestError('Batch timeout', 'timeout')); }, timeoutMs);
     function cleanup() {
       clearTimeout(timer);
       chrome.runtime.onMessage.removeListener(listener);

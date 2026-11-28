@@ -22,6 +22,21 @@ const row = (patch: Partial<ProviderConfig> = {}): ProviderConfig => ({
 });
 
 describe('llmRequestConfig', () => {
+  it("sends a custom endpoint's own fields as typed, whatever the level", () => {
+    const cfg = row({ thinkingDialect: 'custom', thinkingFields: '{"enable_thinking": false}', thinking: 'high' });
+    expect(llmRequestConfig('custom', cfg).extraBody).toEqual({ enable_thinking: false });
+  });
+
+  it('sends nothing for custom fields that are not a JSON object', () => {
+    const cfg = row({ thinkingDialect: 'custom', thinkingFields: '{"enable_thinking":' });
+    expect(llmRequestConfig('custom', cfg).extraBody).toBeUndefined();
+  });
+
+  it('has no thinking level to offer for custom fields', () => {
+    expect(supportsThinking('custom', row({ thinkingDialect: 'custom' }))).toBe(false);
+    expect(supportsThinking('custom', row({ thinkingDialect: 'chat-template' }))).toBe(true);
+  });
+
   it('passes the stored credentials through', () => {
     expect(llmRequestConfig('openai', row())).toEqual({
       baseUrl: 'https://api.example.com/v1',

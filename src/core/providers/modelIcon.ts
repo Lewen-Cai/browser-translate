@@ -11,10 +11,24 @@ import type { ProviderId } from './registry';
  */
 let compiled: (readonly [string, RegExp[]])[] | null = null;
 
+/**
+ * Rules of our own, tried before Lobe's — names its table does not know yet.
+ * Kept out of the generated file so a regeneration cannot drop them.
+ *
+ * Tencent publishes Hunyuan models as `HY-…` (HY-MT1.5, HY-MT2): Lobe matches
+ * only `hunyuan`, `hy3` and `hy4`. `hy-` counts only at the start of the id or
+ * of a path or tag segment (`tencent/HY-MT1.5`, `hf.co/…:hy-mt2`), so words
+ * merely containing it stay unmatched.
+ */
+const LOCAL_RULES: readonly (readonly [icon: string, patterns: readonly string[]])[] = [
+  ['hunyuan', ['(^|[/:])hy-']],
+];
+
 export function modelIconName(model: string): string | null {
   const id = model.trim().toLowerCase();
   if (!id) return null;
-  compiled ??= MODEL_ICON_RULES.map(([icon, patterns]) => [icon, patterns.map((p) => new RegExp(p, 'i'))] as const);
+  compiled ??= [...LOCAL_RULES, ...MODEL_ICON_RULES]
+    .map(([icon, patterns]) => [icon, patterns.map((p) => new RegExp(p, 'i'))] as const);
   for (const [icon, patterns] of compiled) {
     if (patterns.some((p) => p.test(id))) return icon;
   }

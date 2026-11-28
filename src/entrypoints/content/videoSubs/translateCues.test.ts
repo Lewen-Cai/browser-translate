@@ -213,7 +213,7 @@ describe('createCueTranslator', () => {
     translator.pump();
     await settle();
     expect(onTranslateError).toHaveBeenCalledTimes(1);
-    expect(onTranslateError).toHaveBeenCalledWith('Key rejected');
+    expect(onTranslateError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Key rejected' }));
   });
 
   it('says it once while lines keep failing, and again only after one got through', async () => {
