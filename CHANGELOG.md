@@ -2,6 +2,98 @@
 
 All notable changes will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.4] — 2026-11-29
+
+### Added
+- **Choose the source subtitles on YouTube.** The player menu lists every
+  caption track, the video's spoken language first and marked as the
+  original, and translates the one you pick. The choice holds for the current
+  video; the next one starts from its own spoken language again. A video with
+  a single track shows it too, so you can see what is being translated.
+- **API keys for self-hosted servers.** Local model and Custom now take an
+  optional API key, sent as `Authorization: Bearer` when filled in and not at
+  all when empty, so a server with a key (vLLM, llama.cpp, LM Studio) works
+  as well as one without. A refused key shows as *Key rejected* instead of
+  *Offline*.
+- **Setting up a self-hosted server.** The Local model page links to a new
+  guide covering Ollama, LM Studio, llama.cpp, vLLM and mlx-lm.
+- **`chat_template_kwargs` reasoning parameter**, for llama.cpp, vLLM and
+  mlx-lm: turns thinking off for Qwen3, GLM, Gemma 4, DeepSeek and others.
+  The reasoning-parameter picker now leads with the servers that read each
+  field, with their icons. Local model offers only its servers' two fields;
+  Custom offers every field, plus **Custom fields** for a JSON object of
+  your own, sent with every request.
+- **Merge or replace when importing settings.** Importing used to replace
+  every setting with the file's, including emptying API keys the file was
+  exported without. It now shows what the file holds first: **Merge** adds
+  the providers missing here, asks which to keep where both sides have one
+  set up, and can bring the other settings along — a translation engine from
+  the file only where it works with the providers as merged; **Replace all**
+  restores a backup as before. The interface language never changes, and a key the file
+  lacks for the same server is kept. Exports now record the version that
+  wrote them, and a file from a newer version is refused.
+- **Hunyuan icon for Tencent's `HY-` models** (HY-MT1.5, HY-MT2), which
+  LobeHub's model table does not match yet.
+
+### Changed
+- **Errors are worded in the extension's language.** A failed translation or
+  connection check used to pass on whatever the browser or server said, often
+  "Failed to fetch" or a bare status; it now says what went wrong and what to
+  check, with the status code and, where it helps, the server's own words in
+  brackets. Base URL and API Key keep these names in every language, as in
+  the documentation of the services they configure.
+- **YouTube captions are fetched the way YouTube's own player fetches
+  them,** signed with the token the player makes for each video, instead
+  of by posing as YouTube's Android app. That takes one request instead of
+  two.
+- **The thinking level lists only what the provider can tell apart.** Gemini,
+  OpenRouter, Ollama and LM Studio stop at High, `chat_template_kwargs` is
+  On or Off, and OpenAI-style `reasoning_effort` stops at XHigh. A level saved
+  above that shows as the one actually sent, which is unchanged.
+- Dependencies: TypeScript 6, Vitest 5, jsdom 31 and minor updates; the
+  remaining transitive overrides are no longer needed. The Firefox sources
+  archive now includes step-by-step build instructions.
+
+### Fixed
+- **YouTube subtitles were sometimes translated from the wrong language.**
+  When the spoken language's track was written with a region (`en-US`
+  against the auto-generated `en`), or the video had no exact match, the
+  first track in YouTube's list was used — a list sorted by the viewer's
+  interface language, which often starts with Albanian, Arabic or German.
+  The spoken language now decides, matching regional variants, with the
+  auto-generated track in that language as the fallback. On a video with
+  dubbed audio — YouTube's automatic dubbing adds an auto-generated track for
+  every dubbed language — the spoken language is the one YouTube marks as the
+  original audio, not the first auto-generated track or the default audio,
+  which is often a dub in the viewer's own language. The track the player
+  shows no longer outranks the spoken language: YouTube switches captions on
+  by itself, in whichever language heads its list. With nothing to say what
+  the video speaks, an English track is preferred to the list's order. The
+  track list is read afresh each time instead of once when the page loads.
+- **YouTube subtitle translation could switch itself off without a word.**
+  YouTube's caption service often takes a request and never answers it; the
+  extension gave up after ten seconds and turned translation off, and the
+  message saying so went only to the browser console. It now asks again, up
+  to five times, shows *Loading subtitles…* while it waits and, if nothing
+  comes, says so, as it does for every other reason it stops. Lines that keep
+  failing to translate — a refused key, a server that is down — now say why
+  too, while translation carries on. These messages appear where the
+  subtitles do and at their size. A transcript is fetched once per video and
+  track, so turning translation off and on again does not ask YouTube a
+  second time.
+- **"Extension context invalidated" errors after an update.** A YouTube tab
+  left open while the extension was reloaded or updated reported this error
+  on every move to another video, and kept a subtitle button that could no
+  longer do anything. The old button now goes away without a word; reload
+  the page to get the new one.
+- **A model's thinking could end up in the translation.** A server that
+  returns a reasoning model's thinking as part of the answer, as
+  `<think>…</think>` before it (vLLM without `--reasoning-parser`, for
+  example), had it translated along with the text. A block like that at the
+  start of an answer is now dropped, and an answer cut off while the model
+  was still reasoning is reported as a failure rather than shown as an empty
+  translation.
+
 ## [0.2.3] — 2026-11-09
 
 ### Added
