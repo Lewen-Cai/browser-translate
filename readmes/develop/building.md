@@ -18,6 +18,17 @@ pnpm zip              # Chrome/Edge package
 pnpm zip:firefox      # Firefox package + the sources archive Mozilla asks for
 ```
 
+## Rebuilding the Firefox package from the sources archive
+
+These are the steps for reproducing a released Firefox package from its sources archive:
+
+1. Install Node.js 22.22 or later and pnpm 11 (`npm install -g pnpm@11`, or `corepack enable`).
+2. Unpack the sources archive and open a terminal in its root folder.
+3. Run `pnpm install --frozen-lockfile`.
+4. Run `pnpm zip:firefox`.
+
+The package is written to `.output/` as `browser-translate-<version>-firefox.zip`, and its contents match the submitted add-on file for file.
+
 ## Loading a build
 
 - **Chrome / Edge:** open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the development or production output folder. Reload it and refresh target webpages after changing builds.

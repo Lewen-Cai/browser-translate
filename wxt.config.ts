@@ -21,9 +21,10 @@ export default defineConfig({
     // zipped = includeSources - excludeSources): the repository root also holds
     // local-only material (docs/, CLAUDE.md, scratch logs) that must never be
     // uploaded, and a new file of that kind should stay out without anyone
-    // remembering to exclude it. Tests stay in: Tailwind scans every file
-    // under src/ for class names, so leaving them out changes the CSS and the
-    // reviewer's rebuild would no longer match the submitted package.
+    // remembering to exclude it. Test files do not end up in the archive, and
+    // Tailwind does not scan them for class names (tailwind.config.ts), so
+    // their absence changes nothing: a rebuild from the archive matches the
+    // submitted package byte for byte.
     includeSources: [
       'src/**',
       'public/**',
@@ -36,6 +37,9 @@ export default defineConfig({
       'tailwind.config.ts',
       'postcss.config.js',
       'README.md',
+      // Mozilla's reviewers need step-by-step build instructions inside the
+      // sources archive; this is where they live.
+      'readmes/develop/building.md',
       'LICENSE',
     ],
   },
