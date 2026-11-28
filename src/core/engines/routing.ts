@@ -65,14 +65,6 @@ export function normalizeEngineRouting(value: unknown, seed: ProviderId | null =
   return clean ? (value as EngineRouting) : out;
 }
 
-/** True when any surface translates through a model rather than a free service. */
-export function usesModel(routing: EngineRouting): boolean {
-  return TRANSLATION_SURFACES.some((s) => {
-    const route = routing[s];
-    return route !== null && PROVIDERS[route.provider].kind === 'llm';
-  });
-}
-
 /**
  * Whether a model-backed route lacks a usable model: it names none, or names
  * one no longer on the provider's list (the user removed it). Such a route is

@@ -8,7 +8,6 @@ import {
   routeNeedsModel,
   releaseRoutes,
   routeKey,
-  usesModel,
 } from './routing';
 import { createDefaultProviders } from '~/storage/defaults';
 import type { EngineRouting } from '~/storage/schema';
@@ -93,21 +92,6 @@ describe('normalizeEngineRouting', () => {
     expect(normalizeEngineRouting('deepseek', 'google')).toEqual(
       table('google', 'google', 'google'),
     );
-  });
-});
-
-describe('usesModel', () => {
-  it('is true when any single surface uses a model', () => {
-    expect(usesModel(table('microsoft', 'microsoft', 'anthropic'))).toBe(true);
-    expect(usesModel(table('local', 'google', 'google'))).toBe(true);
-  });
-
-  it('is false for surfaces with no engine chosen', () => {
-    expect(usesModel({ selection: null, fullPage: null, subtitle: null })).toBe(false);
-  });
-
-  it('is false when every surface uses a free service', () => {
-    expect(usesModel(table('microsoft', 'google', 'microsoft'))).toBe(false);
   });
 });
 

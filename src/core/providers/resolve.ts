@@ -71,31 +71,16 @@ export function isProviderReady(id: ProviderId, cfg: ProviderConfig | undefined)
 }
 
 /**
- * Which provider actually answers a request that asked for one by name.
+ * Which route actually answers a request that asked for a provider by name.
  *
  * The asking side is the card, whose menu only offers providers that are
  * switched on — but the card outlives the settings page, so by the time the
  * request arrives the named provider may have been switched off or removed from
  * a since-shrunk registry. Either way the honest answer is the one routing would
  * have chosen anyway, rather than an error about a choice the reader has already
- * moved on from.
- */
-export function resolveRequestedProvider(
-  requested: string | undefined,
-  routed: ProviderId,
-  providers: ProvidersConfig,
-): ProviderId {
-  if (!requested || !(requested in PROVIDERS)) return routed;
-  const id = requested as ProviderId;
-  if (id === routed) return routed;
-  return providers[id]?.enabled ? id : routed;
-}
-
-/**
- * The same decision for a whole route. A request that names a provider may also
- * name one of its models; that model stands only while the provider does —
- * falling back to routing means routing's model too, not a model the routed
- * provider may not even have.
+ * moved on from. A request may also name one of the provider's models; that
+ * model stands only while the provider does — falling back to routing means
+ * routing's model too, not a model the routed provider may not even have.
  */
 export function resolveRequestedRoute(
   requested: { provider?: string; model?: string },
@@ -107,9 +92,4 @@ export function resolveRequestedRoute(
   if (!providers[provider]?.enabled) return routed;
   const model = PROVIDERS[provider].kind === 'llm' ? requested.model : undefined;
   return model ? { provider, model } : { provider };
-}
-
-/** Providers the user has switched on, in registry order. */
-export function enabledProviders(providers: ProvidersConfig): ProviderId[] {
-  return (Object.keys(PROVIDERS) as ProviderId[]).filter((id) => providers[id]?.enabled);
 }

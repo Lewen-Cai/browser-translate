@@ -4,11 +4,8 @@ import {
   PROVIDERS,
   PROVIDER_IDS,
   SERVICE_IDS,
-  inferProvider,
   isProviderId,
-  providersFor,
   knownDialect,
-  supportsCapability,
 } from './registry';
 import { MT_ENGINE_IDS } from '~/core/mt/types';
 import { isThinkingDialect } from './thinking';
@@ -36,18 +33,10 @@ describe('the registry', () => {
 });
 
 describe('capabilities', () => {
-  it('lets every provider translate', () => {
-    for (const id of PROVIDER_IDS) expect(supportsCapability(id, 'translate')).toBe(true);
-  });
-
-  it('withholds dictionary from the services and grants it to every model', () => {
-    for (const id of SERVICE_IDS) expect(supportsCapability(id, 'dictionary')).toBe(false);
-    for (const id of LLM_IDS) expect(supportsCapability(id, 'dictionary')).toBe(true);
-  });
-
-  it('offers everything for translation but only models for a dictionary', () => {
-    expect(providersFor('translate')).toHaveLength(PROVIDER_IDS.length);
-    expect(providersFor('dictionary').map((p) => p.id)).toEqual([...LLM_IDS]);
+  it('lets every provider translate, and only the models gloss a word', () => {
+    for (const id of PROVIDER_IDS) expect(PROVIDERS[id].capabilities).toContain('translate');
+    for (const id of SERVICE_IDS) expect(PROVIDERS[id].capabilities).not.toContain('dictionary');
+    for (const id of LLM_IDS) expect(PROVIDERS[id].capabilities).toContain('dictionary');
   });
 });
 
@@ -162,7 +151,7 @@ describe('keys and endpoints', () => {
       'https://dashscope.aliyuncs.com/compatible-mode/v1',
       'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
     ]) {
-      expect(inferProvider(url)).toBe('dashscope');
+      expect(PROVIDERS.dashscope.endpoints.map((e) => e.baseUrl)).toContain(url);
     }
   });
 
@@ -176,13 +165,6 @@ describe('keys and endpoints', () => {
     }
     expect(PROVIDERS.moonshot.allowCustomEndpoint).toBeUndefined();
     expect(PROVIDERS.opencode.allowCustomEndpoint).toBeUndefined();
-  });
-
-  it('matches a stored base URL back to its provider', () => {
-    expect(inferProvider('https://api.anthropic.com/v1')).toBe('anthropic');
-    expect(inferProvider('https://api.moonshot.ai/v1')).toBe('moonshot');
-    expect(inferProvider('https://opencode.ai/zen/go/v1')).toBe('opencode');
-    expect(inferProvider('http://localhost:1234/v1')).toBe('custom');
   });
 });
 

@@ -2,10 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   dialectIsChosen,
   effectiveDialect,
-  enabledProviders,
   isProviderReady,
   llmRequestConfig,
-  resolveRequestedProvider,
   resolveRequestedRoute,
   supportsThinking,
 } from './resolve';
@@ -147,49 +145,6 @@ describe('isProviderReady', () => {
 
   it('is false for a model with no row at all', () => {
     expect(isProviderReady('anthropic', undefined)).toBe(false);
-  });
-});
-
-describe('enabledProviders', () => {
-  it('lists what is switched on, in registry order', () => {
-    const providers = createDefaultProviders();
-    providers.google.enabled = true;
-    providers.anthropic.enabled = true;
-    providers.deepseek.enabled = true;
-    expect(enabledProviders(providers)).toEqual(['google', 'anthropic', 'deepseek']);
-  });
-
-  it('starts with nothing switched on — the free services included', () => {
-    expect(enabledProviders(createDefaultProviders())).toEqual([]);
-  });
-});
-
-describe('resolveRequestedProvider', () => {
-  const providers = createDefaultProviders();
-  providers.anthropic.enabled = true;
-
-  it('uses routing when the request named nobody', () => {
-    expect(resolveRequestedProvider(undefined, 'microsoft', providers)).toBe('microsoft');
-  });
-
-  it('honours a provider that is switched on', () => {
-    expect(resolveRequestedProvider('anthropic', 'microsoft', providers)).toBe('anthropic');
-  });
-
-  it('falls back to routing for one that has since been switched off', () => {
-    expect(resolveRequestedProvider('deepseek', 'microsoft', providers)).toBe('microsoft');
-  });
-
-  it('ignores a name the registry does not know', () => {
-    expect(resolveRequestedProvider('yahoo-babelfish', 'google', providers)).toBe('google');
-  });
-
-  it('keeps the routed provider even when it is not separately enabled', () => {
-    // Routing may point at something the Providers page has since switched off;
-    // that is routing's problem to report, not a reason to swap providers here.
-    const off = createDefaultProviders();
-    off.microsoft.enabled = false;
-    expect(resolveRequestedProvider('microsoft', 'microsoft', off)).toBe('microsoft');
   });
 });
 

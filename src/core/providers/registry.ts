@@ -312,23 +312,6 @@ export function isProviderId(value: unknown): value is ProviderId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(PROVIDERS, value);
 }
 
-export function supportsCapability(id: ProviderId, capability: Capability): boolean {
-  return PROVIDERS[id].capabilities.includes(capability);
-}
-
-/** Every provider that can do `capability`, in registry order. */
-export function providersFor(capability: Capability): ProviderDef[] {
-  return PROVIDER_IDS.map((id) => PROVIDERS[id]).filter((p) => p.capabilities.includes(capability));
-}
-
-/** Match the stored base URL back to a provider, for repairing a store. */
-export function inferProvider(baseUrl: string): ProviderId {
-  for (const id of PROVIDER_IDS) {
-    if (PROVIDERS[id].endpoints.some((e) => e.baseUrl === baseUrl)) return id;
-  }
-  return 'custom';
-}
-
 /**
  * The dialect we know this provider speaks, or undefined where we do not.
  *
