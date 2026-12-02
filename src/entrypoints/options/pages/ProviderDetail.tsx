@@ -189,7 +189,9 @@ export function ProviderDetail({ id, onBack }: Props) {
                     // empty field sends no Authorization header at all.
                     label={def.key === 'optional' ? t('apiKeyOptional') : t('apiKey')}
                     placeholder={def.key === 'optional' ? t('apiKeyOptionalPlaceholder') : undefined}
-                    type={showKey ? 'text' : 'password'}
+                    // Two literal types rather than one `'text' | 'password'`:
+                    // Preact 11 types inputs as a union keyed on `type`.
+                    {...(showKey ? { type: 'text' as const } : { type: 'password' as const })}
                     value={config.apiKey}
                     mono
                     onInput={(e) => set({ apiKey: (e.target as HTMLInputElement).value })}

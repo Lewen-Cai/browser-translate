@@ -130,7 +130,8 @@ export function LanguageSelect({ value, onChange }: Props) {
         </span>
         <ChevronDown size={14} class={cn('shrink-0 text-ap-muted transition-transform', open && 'rotate-180')} />
       </button>
-      {open && <div class="ap-language-menu" style={position}>
+      {/* Units written out: Preact 11 no longer appends px to numbers. */}
+      {open && <div class="ap-language-menu" style={{ left: `${position.left}px`, top: `${position.top}px`, width: `${position.width}px`, maxHeight: `${position.maxHeight}px`, transform: position.transform }}>
         <div class="ap-language-search">
           <Search size={15} class="shrink-0 text-ap-muted" aria-hidden="true" />
           <input ref={input} role="combobox" aria-expanded="true" aria-autocomplete="list"

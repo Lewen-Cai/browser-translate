@@ -4,7 +4,6 @@ packages:
 # pnpm >= 10 blocks dependency build scripts unless approved here. sharp is not
 # a dependency; it is added only while regenerating public/icon/*.png.
 allowBuilds:
-  esbuild: true
   sharp: true
 
 # Install only versions that have been public for at least a week. The npm
@@ -12,3 +11,9 @@ allowBuilds:
 # installed within hours of being published; they are usually pulled long
 # before seven days are up. In minutes.
 minimumReleaseAge: 10080
+
+# css-what below 8.1.0 has three moderate advisories. It comes in through the
+# Preact preset's prerender plugin, which the build does not use and which
+# still asks for version 6. Drop this once it asks for a patched one.
+overrides:
+  'css-what@<8.1.0': ^8.1.0

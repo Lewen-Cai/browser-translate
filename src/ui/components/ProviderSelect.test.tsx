@@ -20,4 +20,15 @@ describe('ProviderSelect', () => {
     expect(document.activeElement).toBe(trigger);
     expect(screen.queryByRole('listbox')).toBeNull();
   });
+
+  it('positions the list in pixels, which Preact 11 no longer adds to numbers', () => {
+    render(<ProviderSelect inline label="Selection" value="google" onChange={() => {}}
+      options={[{ value: 'google', label: 'Google', iconId: 'google' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Selection Google' }));
+    const list = screen.getByRole('listbox');
+    expect(list.style.left).toMatch(/^-?\d+(\.\d+)?px$/);
+    expect(list.style.top).toMatch(/px$/);
+    expect(list.style.width).toMatch(/px$/);
+    expect(list.style.maxHeight).toMatch(/px$/);
+  });
 });

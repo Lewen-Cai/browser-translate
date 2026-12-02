@@ -144,7 +144,9 @@ export function ProviderSelect({ label, value, options, onChange, disabled = fal
           <ChevronDown size={13} class="shrink-0 text-ap-muted" />
         </button>
         {open && <div ref={list} id={`${id}-list`} role="listbox" aria-label={label}
-          onKeyDown={onKey} style={position}
+          onKeyDown={onKey}
+          // Units written out: Preact 11 no longer appends px to numbers.
+          style={{ left: `${position.left}px`, top: `${position.top}px`, width: `${position.width}px`, maxHeight: `${position.maxHeight}px`, transform: position.transform }}
           class="fixed z-50 overflow-y-auto overscroll-contain rounded-lg border border-ap-border-strong bg-ap-surface p-1 shadow-lg">
           {options.length === 0 && emptyText && <div class="px-2 py-3 text-xs leading-relaxed text-ap-muted">{emptyText}</div>}
           {options.map((option, i) => <Fragment key={option.value}>

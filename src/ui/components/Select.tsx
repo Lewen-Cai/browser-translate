@@ -1,13 +1,13 @@
-import type { JSX } from 'preact';
+import type { SelectHTMLAttributes } from 'preact';
 import { ChevronDown } from '~/ui/icons';
 import { cn } from '~/lib/cn';
 
-interface Props extends JSX.SelectHTMLAttributes<HTMLSelectElement> {
+type Props = SelectHTMLAttributes<HTMLSelectElement> & {
   label?: string;
   hint?: string;
   inline?: boolean;
   options: readonly { value: string; label: string }[];
-}
+};
 
 export function Select({ label, hint, inline, options, class: cls, className, ...rest }: Props) {
   return (

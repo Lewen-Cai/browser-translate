@@ -1,13 +1,13 @@
-import type { JSX } from 'preact';
+import type { InputHTMLAttributes } from 'preact';
 import { cn } from '~/lib/cn';
 
-interface Props extends JSX.InputHTMLAttributes<HTMLInputElement> {
+type Props = InputHTMLAttributes<HTMLInputElement> & {
   label?: string;
   error?: string;
   hint?: string;
   mono?: boolean;
   inline?: boolean;
-}
+};
 
 export function Input({ label, error, hint, mono, inline, class: cls, className, ...rest }: Props) {
   return (

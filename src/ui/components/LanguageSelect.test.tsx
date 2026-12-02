@@ -20,6 +20,15 @@ function open() {
 }
 
 describe('LanguageSelect', () => {
+  it('positions the list in pixels, which Preact 11 no longer adds to numbers', () => {
+    open();
+    const menu = document.querySelector<HTMLElement>('.ap-language-menu')!;
+    expect(menu.style.left).toMatch(/^-?\d+(\.\d+)?px$/);
+    expect(menu.style.top).toMatch(/px$/);
+    expect(menu.style.width).toMatch(/px$/);
+    expect(menu.style.maxHeight).toMatch(/px$/);
+  });
+
   it('opens a searchable themed list with selection semantics', () => {
     const { input, button } = open();
     expect(button.getAttribute('aria-expanded')).toBe('true');
