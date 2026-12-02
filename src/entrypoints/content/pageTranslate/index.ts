@@ -1,6 +1,7 @@
 import { collectBlocks } from './collectBlocks';
 import { groupIntoBatches } from './scheduler';
 import { BilingualInjector } from './inject';
+import { extractBlockText } from '../math/formulas';
 import { translateBatch, isConfigError } from '~/messaging/client';
 
 const BATCH_LIMITS = { maxSegments: 8, maxChars: 2400 };
@@ -86,7 +87,9 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
   async function dispatch(blocks: HTMLElement[]) {
     inFlight++;
     const myEpoch = epoch;
-    const segments = blocks.map((b) => (b.textContent ?? '').trim());
+    // Read now, not at render time: the formulas belong to the text that was sent.
+    const extracted = blocks.map(extractBlockText);
+    const segments = extracted.map((e) => e.text);
     const requestId = `pageb-${Date.now()}-${++reqSeq}`;
     try {
       const translations = await translateBatch({
@@ -97,7 +100,7 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
         surface: 'fullPage',
       });
       if (myEpoch !== epoch) return; // session was torn down (and maybe restarted) — drop stale result
-      blocks.forEach((b, i) => injector.setTranslation(b, translations[i] ?? ''));
+      blocks.forEach((b, i) => injector.setTranslation(b, translations[i] ?? '', extracted[i]?.formulas));
     } catch (e) {
       if (myEpoch !== epoch) return; // stale failure from a previous session — do not touch the live one
       // Say why — a configuration problem says what to change — rather than

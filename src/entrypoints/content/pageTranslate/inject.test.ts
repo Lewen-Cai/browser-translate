@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { BilingualInjector } from './inject';
 import { PAGE_TRANSLATE_STYLE_ID } from './styles';
+import { extractBlockText } from '../math/formulas';
 
 describe('BilingualInjector', () => {
   let injector: BilingualInjector;
@@ -31,6 +32,18 @@ describe('BilingualInjector', () => {
     const next = block.nextElementSibling!;
     expect(next.textContent).toBe('译文 A');
     expect(next.querySelector('.bt-bilingual-loading')).toBeNull();
+  });
+
+  it('renders formula tokens in a translation as the page formula', () => {
+    document.body.innerHTML = '<p id="m">Let <math><mi>x</mi></math> grow.</p>';
+    const block = document.getElementById('m')!;
+    const { text, formulas } = extractBlockText(block);
+    expect(text).toBe('Let ⟦0⟧ grow.');
+    injector.placeLoading(block);
+    injector.setTranslation(block, '令 ⟦0⟧ 增长。', formulas);
+    const next = block.nextElementSibling!;
+    expect(next.textContent).toBe('令 x 增长。');
+    expect(next.querySelector('math')).not.toBeNull();
   });
 
   it('shows an error node with a retry handler', () => {

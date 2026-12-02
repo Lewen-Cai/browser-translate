@@ -21,6 +21,8 @@ The card keeps a fixed size, set in **General**, where a live preview shows it o
 
 **Mixed-language input is allowed.** Matching source and target languages never blocks a request. Regional rewrites depend on the selected model or service.
 
+**Math formulas.** Formulas rendered with KaTeX, MathJax or MediaWiki, and plain MathML, are sent once each as a placeholder rather than as text, and the translation shows the page's own formula in its place, in the card and in full-page translation. Copying a translation writes formulas out as TeX where the page kept it. Selecting only a formula sends its TeX. Bold, script and double-struck letters keep their style. A paragraph that is only an equation is not translated on a full page.
+
 ## Full-page translation
 
 Translates page content in place, keeping originals above translations and generally excluding navigation, headers and footers. Translation progresses around the viewport as you scroll. Use the popup's **Translate full page** switch, or **Alt+A** in hotkey mode. Unsupported browser pages disable the switch; if the page was open before the extension loaded, the popup asks you to refresh it.

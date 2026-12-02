@@ -160,6 +160,39 @@ describe('validated result rendering', () => {
   });
 });
 
+describe('formulas', () => {
+  it('shows formula tokens as the page formula in both panes, and copies them as TeX', async () => {
+    animate();
+    document.body.innerHTML = '<p id="m">Let <span class="katex"><span class="katex-mathml"><math><semantics>' +
+      '<mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math></span>' +
+      '<span class="katex-html" aria-hidden="true">x</span></span> grow.</p>';
+    const { extractBlockText } = await import('./math/formulas');
+    const { text, formulas } = extractBlockText(document.getElementById('m')!);
+    respond([{ type: 'translate:done', requestId: 'r', cached: false, format: 'text', full: '令 ⟦0⟧ 增长。' }]);
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const { container } = render(
+      <TranslationCard
+        text={text}
+        formulas={formulas}
+        rect={rect()}
+        locale="en"
+        providers={providers}
+        defaultRoute={{ provider: 'microsoft' }}
+        defaultTargetLang="zh-CN"
+        size={DEFAULT_CARD_SIZE}
+        onClose={() => {}}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('.bt-card-text')?.textContent).toBe('令 x 增长。'));
+    expect(container.querySelector('.bt-card-text math')).not.toBeNull();
+    expect(container.querySelector('.bt-card-source')?.textContent).toBe('Let x grow.');
+    expect(container.textContent).not.toContain('⟦');
+    fireEvent.click(container.querySelector('[aria-label="Copy translation"]')!);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('令 $x$ 增长。'));
+  });
+});
+
 describe('TranslationCard models (v0.2.3)', () => {
   function withModels() {
     const p = createDefaultProviders();

@@ -11,7 +11,7 @@ describe('selection routing', () => {
   it.each(['rosemary', 'machine learning', 'New York', '人工智能', 'e.g.'])('retains model choice for short terms: %s', (source) => {
     expect(selectionTask(source)).toBe('auto');
   });
-  it.each([passage, 'This is a whole sentence.', 'A line\nAnother line', 'value = sensor[0]', 'a '.repeat(13), '中'.repeat(121), '没有标点的中文段落'.repeat(5)])('forces whole-text translation: %s', (source) => {
+  it.each([passage, 'This is a whole sentence.', 'A line\nAnother line', 'value = sensor[0]', 'a '.repeat(13), '中'.repeat(121), '没有标点的中文段落'.repeat(5), 'variance ⟦0⟧'])('forces whole-text translation: %s', (source) => {
     expect(selectionTask(source)).toBe('translate');
     expect(selectionSystemPrompt(selectionTask(source), 'en-AU', 'My custom base.')).not.toContain('DICTIONARY MODE');
   });

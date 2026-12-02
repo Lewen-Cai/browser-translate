@@ -1,3 +1,5 @@
+import { hasFormulaTokens } from '~/core/math/tokens';
+
 export type SelectionTask = 'auto' | 'translate';
 
 /** Only short, self-contained terms may enter auto dictionary/translation mode.
@@ -8,6 +10,8 @@ export function selectionTask(text: string): SelectionTask {
   // Unspaced CJK prose must not count as one enormous dictionary word.
   if ((source.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu)?.length ?? 0) > 32) return 'translate';
   if (/[\r\n{}[\]=<>;；]/u.test(source) || source.includes('```')) return 'translate';
+  // A formula placeholder is part of a sentence, never a dictionary headword.
+  if (hasFormulaTokens([source])) return 'translate';
   if (/[。！？]/u.test(source)) return 'translate';
   if (source.split(/\s+/u).length > 1 && /[.!?](?:\s|$)/u.test(source)) return 'translate';
   return 'auto';

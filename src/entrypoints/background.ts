@@ -19,6 +19,7 @@ import { resolveBasePrompt } from '~/core/prompt/templates';
 import { batchSystemPrompt, batchUserPrompt } from '~/core/batch/prompt';
 import { parseBatchArray } from '~/core/batch/parse';
 import { runBatch } from '~/core/batch/runBatch';
+import { formulaTokensIntact, withFormulaRule } from '~/core/math/tokens';
 import { languageName, normalizeTargetLanguage } from '~/core/language/targets';
 import { t as i18nT, resolveLocale } from '~/i18n';
 import { fetchLatestRelease } from '~/core/update/github';
@@ -127,7 +128,7 @@ async function handleTranslate(
     const targetLang = normalizeTargetLanguage(msg.targetLang ?? data.settings.targetLanguage);
     const task = selectionTask(msg.text);
     const basePrompt = resolveBasePrompt(data.settings.prompts);
-    const systemPrompt = useMt ? undefined : selectionSystemPrompt(task, targetLang, basePrompt);
+    const systemPrompt = useMt ? undefined : withFormulaRule(selectionSystemPrompt(task, targetLang, basePrompt), [msg.text]);
 
     let cacheKey: string | undefined;
     if (data.settings.cacheEnabled) {
@@ -180,7 +181,7 @@ async function handleTranslate(
             raw = '';
             const gate = new SelectionStreamGate();
             for await (const chunk of provider.translate({
-              systemPrompt: selectionSystemPrompt(mode, targetLang, basePrompt, repair),
+              systemPrompt: withFormulaRule(selectionSystemPrompt(mode, targetLang, basePrompt, repair), [msg.text]),
               userPrompt: selectionUserPrompt(msg.text, languageName(targetLang)),
               stream: true,
               signal: abortCtl.signal,
@@ -199,7 +200,7 @@ async function handleTranslate(
       activeAborts.delete(msg.requestId);
     }
 
-    if (cacheKey && full) {
+    if (cacheKey && full && formulaTokensIntact(msg.text, full)) {
       await new CacheStore(client, data.settings.cacheTTLDays).set(cacheKey, full);
     }
 
@@ -283,7 +284,10 @@ async function handleTranslateBatch(
       return;
     }
     const targetLang = normalizeTargetLanguage(msg.targetLang ?? data.settings.targetLanguage);
-    const systemPrompt = useMt ? undefined : batchSystemPrompt(targetLang, resolveBasePrompt(data.settings.prompts), msg.surface);
+    const basePrompt = resolveBasePrompt(data.settings.prompts);
+    // Per set of segments: only those carrying formula tokens get the formula rule.
+    const promptFor = (segments: string[]) =>
+      withFormulaRule(batchSystemPrompt(targetLang, basePrompt, msg.surface), segments);
 
     // One AbortController for the whole batch request: runBatch may call
     // translateOnce many times (the batch call plus per-segment fallback), and
@@ -312,7 +316,7 @@ async function handleTranslateBatch(
             await withRetry(async () => {
               raw = '';
               for await (const chunk of provider.translate({
-                systemPrompt: systemPrompt!,
+                systemPrompt: promptFor(segments),
                 userPrompt: batchUserPrompt(segments, languageName(targetLang)),
                 stream: false,
                 signal: abortCtl.signal,
@@ -321,7 +325,9 @@ async function handleTranslateBatch(
               }
             });
             const parsed = parseBatchArray(raw, segments.length);
-            return parsed && parsed.every((text, index) => validateSelectionResult(text, segments[index]!, 'translate'))
+            // A batch that lost a formula is retried one segment at a time.
+            return parsed && parsed.every((text, index) =>
+              validateSelectionResult(text, segments[index]!, 'translate') && formulaTokensIntact(segments[index]!, text))
               ? parsed : null;
           };
         })();
@@ -339,8 +345,8 @@ async function handleTranslateBatch(
         abortCtl.signal.throwIfAborted();
         raw = '';
         for await (const chunk of provider.translate({
-          systemPrompt: textSystemPrompt(targetLang, resolveBasePrompt(data.settings.prompts)) +
-            `\nTranslate this one ${msg.surface === 'subtitle' ? 'subtitle' : 'web page'} segment as plain text, without a batch envelope.`,
+          systemPrompt: withFormulaRule(textSystemPrompt(targetLang, basePrompt) +
+            `\nTranslate this one ${msg.surface === 'subtitle' ? 'subtitle' : 'web page'} segment as plain text, without a batch envelope.`, [segment]),
           userPrompt: selectionUserPrompt(segment, languageName(targetLang)),
           stream: false, signal: abortCtl.signal,
         })) raw += chunk.delta;
@@ -362,20 +368,20 @@ async function handleTranslateBatch(
           model: cfg.model,
           mode: 'fullpage',
           targetLang,
-          prompt: systemPrompt ? responseCachePrompt(systemPrompt) : undefined,
+          prompt: useMt ? undefined : responseCachePrompt(promptFor([segment])),
         });
         const cached = await cacheStore.get(key);
         return cached !== undefined && (useMt || validateSelectionResult(cached, segment, 'translate')) ? cached : undefined;
       },
       cacheSet: async (segment: string, translated: string) => {
-        if (!cacheEnabled || !translated) return;
+        if (!cacheEnabled || !translated || !formulaTokensIntact(segment, translated)) return;
         const key = await computeCacheKey({
           text: segment,
           engine,
           model: cfg.model,
           mode: 'fullpage',
           targetLang,
-          prompt: systemPrompt ? responseCachePrompt(systemPrompt) : undefined,
+          prompt: useMt ? undefined : responseCachePrompt(promptFor([segment])),
         });
         await cacheStore.set(key, translated);
       },

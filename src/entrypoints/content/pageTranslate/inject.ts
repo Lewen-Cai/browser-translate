@@ -1,4 +1,5 @@
 import { PAGE_TRANSLATE_CSS, PAGE_TRANSLATE_STYLE_ID } from './styles';
+import { renderFormulaText, type Formula } from '../math/formulas';
 
 /**
  * Inserts and manages the bilingual translation nodes in the page DOM. One node
@@ -66,10 +67,12 @@ export class BilingualInjector {
     }
   }
 
-  setTranslation(block: HTMLElement, text: string): void {
+  /** `formulas` are what the text's tokens stand for; without any, plain text as ever. */
+  setTranslation(block: HTMLElement, text: string, formulas: readonly Formula[] = []): void {
     const node = this.nodes.get(block);
     if (!node) return;
-    node.textContent = text;
+    if (formulas.length === 0) node.textContent = text;
+    else renderFormulaText(node, text, formulas);
   }
 
   setError(block: HTMLElement, message: string, retryLabel: string, onRetry: () => void): void {

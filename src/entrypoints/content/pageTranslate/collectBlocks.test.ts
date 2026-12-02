@@ -24,6 +24,15 @@ describe('collectBlocks', () => {
       .map((b) => b.tagName)).toEqual(['P']);
   });
 
+  it('skips a block holding only a formula, keeping prose around formulas', () => {
+    const formula = '<span class="katex"><span class="katex-mathml"><math><semantics><mi>x</mi>' +
+      '<annotation encoding="application/x-tex">x</annotation></semantics></math></span>' +
+      '<span class="katex-html" aria-hidden="true">x</span></span>';
+    const blocks = collect(`<p><span class="katex-display">${formula}</span></p><p>Here ${formula} is unknown.</p>`);
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]!.textContent).toContain('is unknown');
+  });
+
   it('skips whitespace-only and too-short blocks', () => {
     const blocks = collect('<p>   </p><p>ok</p><p>This one is long enough to translate.</p>');
     expect(blocks).toHaveLength(1);

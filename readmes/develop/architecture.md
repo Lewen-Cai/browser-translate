@@ -18,6 +18,10 @@ Settings, API keys and the translation cache are stored in the browser's extensi
 
 Firefox's install prompt declares that website content is sent elsewhere: that is the text you translate going to the service you selected, never to this project.
 
+## Formulas
+
+Math renderers keep two or three copies of each formula in the page (hidden MathML, the TeX source, the visible rendering), so reading a formula as text sends all of them. Text that contains a formula is read with each formula replaced by a numbered token (`⟦0⟧`), and only requests that carry tokens get one extra prompt rule to keep them. All other text is read exactly as the browser reads it, with prompts and cache keys unchanged. The translation is rendered with each token replaced by a copy of the page's MathML, rebuilt with presentation attributes only (no ids, handlers, links or styles). Model output is only ever inserted as text nodes, so a model can point at formulas the page already had but cannot add markup. A token the services or the model mangle or invent is read leniently or dropped, never shown. A result that loses or repeats a formula is still shown but never cached, and a page batch that does so is retried one segment at a time.
+
 ## Response validation
 
 Obvious passages never receive dictionary-mode instructions. Short selections retain model choice, but dictionary entries must correspond to the entire selection, not one extracted word. Suspicious structured output is buffered and validated; the card receives an explicit result type instead of guessing from `{`.

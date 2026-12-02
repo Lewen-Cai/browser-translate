@@ -10,6 +10,8 @@ import { parseDictionaryEntry } from '~/core/dictionary/parse';
 import { DictionaryView } from './DictionaryView';
 import { CardMenu, type CardMenuItem, type MenuAnchor } from './CardMenu';
 import { writeClipboard } from './clipboard';
+import { FormulaText } from './math/FormulaText';
+import { formulaTextAsPlain, type Formula } from './math/formulas';
 import { ProviderIcon } from '~/ui/ProviderIcon';
 import { routeOptions } from '~/ui/engineOptions';
 import { effectiveRouteKey, parseRouteKey, routeConfig, routeProblem } from '~/core/engines/routing';
@@ -25,6 +27,8 @@ import type { Locale } from '~/i18n/strings';
 
 interface Props {
   text: string;
+  /** Formulas the text's tokens stand for; empty for most selections. */
+  formulas?: Formula[];
   rect: DOMRect;
   locale: Locale;
   onClose: () => void;
@@ -51,8 +55,10 @@ function friendlyError(raw: string, locale: Locale): string {
   return raw;
 }
 
+const NO_FORMULAS: Formula[] = [];
+
 export function TranslationCard({
-  text, rect, locale, onClose,
+  text, formulas = NO_FORMULAS, rect, locale, onClose,
   providers, defaultRoute, defaultTargetLang, size, onPinChange,
 }: Props) {
   const [pinned, setPinned] = useState(false);
@@ -76,6 +82,10 @@ export function TranslationCard({
   const [displayed, setDisplayed] = useState(''); // progressively revealed slice
   const [streaming, setStreaming] = useState(true);
   const [format, setFormat] = useState<ResultFormat>('text');
+  // The formulas the answer on screen refers to. A pinned card gets the next
+  // selection's formulas at once, but its old answer until the new run clears
+  // it, and the two must not be mixed for even one frame.
+  const [answerFormulas, setAnswerFormulas] = useState(formulas);
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);   // drives open animation
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -165,6 +175,7 @@ export function TranslationCard({
 
   async function run(token: number) {
     resetAnswer();
+    setAnswerFormulas(formulas);
     const reqId = `req-${Date.now()}-${++requestSeq}`;
     currentReqId.current = reqId;
     // Consumed here rather than held in state: it belongs to this one attempt,
@@ -337,7 +348,7 @@ export function TranslationCard({
     ? ''
     : dictEntry
       ? dictEntry.translation || dictEntry.senses.join('; ')
-      : isDict ? '' : received;
+      : isDict ? '' : formulaTextAsPlain(received, answerFormulas);
 
   // One row per model the user keeps, so trying another OpenRouter model on
   // this paragraph is a pick. The model is what distinguishes two rows of the
@@ -466,7 +477,7 @@ export function TranslationCard({
                 headword, so repeating it there would be noise. */}
             {!displayError && !dictEntry && (
               <div class="bt-card-source-row">
-                <div class="bt-card-source">{text}</div>
+                <div class="bt-card-source"><FormulaText text={text} formulas={formulas} /></div>
               </div>
             )}
             <div class="bt-card-result-row">
@@ -480,7 +491,8 @@ export function TranslationCard({
                   <DictionaryView entry={dictEntry} locale={locale} />
                 ) : (
                   <div class="bt-card-text">
-                    {displayed}
+                    <FormulaText text={displayed} formulas={answerFormulas}
+                      streaming={streaming || displayed.length < received.length} />
                     {/* A caret while more is still arriving, so a pause in the
                         stream doesn't read as a finished translation. */}
                     {displayed && streaming && <span class="bt-card-caret" aria-hidden="true" />}

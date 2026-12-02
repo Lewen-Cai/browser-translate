@@ -1,6 +1,6 @@
 import { h, Fragment, type ComponentChild } from 'preact';
 import { createShadowMount } from './content/mount';
-import { createSelectionWatcher, getCurrentParagraphText, type SelectionInfo } from './content/selectionWatcher';
+import { createSelectionWatcher, getCurrentParagraphText, readSelection, type SelectionInfo } from './content/selectionWatcher';
 import { createHotkeyWatcher, type HotkeyWatcher } from './content/hotkeyWatcher';
 import { TriggerIcon } from './content/TriggerIcon';
 import { TranslationCard } from './content/TranslationCard';
@@ -87,6 +87,7 @@ export default defineContentScript({
       // the spot it was dragged to while it translates the new text.
       cardNode = h(TranslationCard, {
         text: info.text,
+        formulas: info.formulas,
         rect,
         locale,
         providers: providersConfig,
@@ -146,7 +147,7 @@ export default defineContentScript({
 
       if (data.settings.triggerMode === 'hotkey') {
         const hk = createHotkeyWatcher(data.settings.hotkey, () => {
-          const info = getSelectionInfo() ?? paragraphFallback();
+          const info = readSelection() ?? getCurrentParagraphText();
           if (info) showCard(info);
         });
         hk.start();
@@ -247,14 +248,3 @@ function onlySubtitleAppearanceChanged(
     === JSON.stringify({ ...after, settings: { ...after.settings, ...blank } });
 }
 
-function getSelectionInfo(): SelectionInfo | null {
-  const sel = window.getSelection();
-  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
-  const text = sel.toString().trim();
-  if (!text) return null;
-  return { text, rect: sel.getRangeAt(0).getBoundingClientRect() };
-}
-
-function paragraphFallback(): SelectionInfo | null {
-  return getCurrentParagraphText();
-}

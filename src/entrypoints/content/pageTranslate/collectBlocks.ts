@@ -1,3 +1,5 @@
+import { isFormulaOnly } from '../math/formulas';
+
 const BLOCK_TAGS = new Set([
   'P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
   'TD', 'TH', 'BLOCKQUOTE', 'FIGCAPTION', 'DD', 'DT', 'CAPTION', 'SUMMARY',
@@ -56,6 +58,7 @@ export function collectBlocks(root: ParentNode): HTMLElement[] {
     if (text.length < MIN_TEXT_LEN) return;
     const hasBlockChild = el.querySelector(BLOCK_SELECTOR) !== null;
     if (hasBlockChild && !hasDirectText(el)) return; // pure container — inner block handles it
+    if (isFormulaOnly(el)) return; // an equation on its own line has nothing to translate
     candidates.push(el);
     if (hasBlockChild) {
       el.querySelectorAll<HTMLElement>(BLOCK_SELECTOR).forEach((d) => covered.add(d));
