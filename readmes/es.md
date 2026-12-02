@@ -1,6 +1,6 @@
-<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — traducción con privacidad en el navegador" width="900"></p>
+<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — traducción de páginas web y subtítulos" width="900"></p>
 <h1 align="center">BrowserTranslate</h1>
-<p align="center"><strong>Lee páginas y subtítulos con el modelo que tú elijas.</strong><br>Código abierto · Tu propia clave API · Sin servidor intermediario · Sin telemetría</p>
+<p align="center"><strong>Traduce páginas y subtítulos con el modelo que tú elijas.</strong><br>Código abierto · Tu propia clave API · Modelos en la nube o locales</p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
   <a href="./zh-CN.md"><kbd>简体中文</kbd></a>
@@ -34,8 +34,7 @@
 ## ¿Por qué BrowserTranslate?
 
 - **Tu modelo, tu clave.** Conecta una API en la nube, cualquier endpoint compatible con OpenAI o un entorno local, o empieza con los servicios gratuitos de Microsoft y Google, sin clave.
-- **Directo, sin intermediarios.** El texto va de tu navegador directamente al proveedor que elijas. Este proyecto no tiene servidores ni recoge telemetría.
-- **Pensado para leer.** Texto seleccionado, páginas completas y subtítulos de vídeo, cada uno con su propio proveedor y modelo.
+- **Un modelo para cada tarea.** El texto seleccionado, las páginas completas y los subtítulos de vídeo pueden usar cada uno su propio proveedor y modelo.
 
 <a id="features"></a>
 ## Funciones
@@ -79,10 +78,10 @@ Firefox 140 o posterior. Descarga el `…-firefox.xpi` más reciente (firmado po
 
 Los ajustes se dividen en **General**, **Traducción**, **Proveedores**, **Subtítulos** y **Datos**. La [guía de uso](./develop/usage.md) (en inglés) explica cada función en detalle.
 
-<a id="privacy"></a>
-## Privacidad
+<a id="data-handling"></a>
+## Tratamiento de datos
 
-Sin servidor intermediario, sin analíticas, sin registros remotos. El texto que traduces solo llega al servicio que hayas elegido. La configuración y las claves API se guardan en el almacenamiento local de extensiones del navegador y **no están cifradas**. Las opciones gratuitas de Microsoft y Google usan endpoints públicos no oficiales, sin afiliación ni garantía: lee el [aviso](./develop/free-services.md) antes de depender de ellas.
+El texto que traduces se envía al servicio que hayas elegido y se trata según sus condiciones; con un modelo local, permanece en el equipo que lo ejecuta. La configuración y las claves API se guardan en el almacenamiento local de extensiones del navegador y **no están cifradas**. Las opciones gratuitas de Microsoft y Google usan endpoints públicos no oficiales, sin afiliación ni garantía: lee el [aviso](./develop/free-services.md) antes de depender de ellas.
 
 <a id="documentation"></a>
 ## Documentación
@@ -91,7 +90,7 @@ En inglés, en [`readmes/develop/`](./develop/README.md):
 
 - [Guía de uso](./develop/usage.md) — todas las funciones, proveedores y modelos, control del razonamiento, prompts base
 - [Servicios de traducción gratuitos](./develop/free-services.md)
-- [Arquitectura, privacidad y validación](./develop/architecture.md)
+- [Arquitectura, datos y validación](./develop/architecture.md)
 - [Compilar desde el código fuente](./develop/building.md) — `pnpm dev`, la compilación para Firefox, empaquetado
 
 Las notas de versión están en el [registro de cambios](../CHANGELOG.md); los errores y las peticiones van a [Issues](https://github.com/Lewen-Cai/browser-translate/issues).

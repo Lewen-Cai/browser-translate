@@ -1,6 +1,6 @@
-<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — dịch trong trình duyệt, ưu tiên quyền riêng tư" width="900"></p>
+<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — dịch trang web và phụ đề" width="900"></p>
 <h1 align="center">BrowserTranslate</h1>
-<p align="center"><strong>Đọc trang web và phụ đề bằng mô hình bạn lựa chọn.</strong><br>Mã nguồn mở · Khóa API của bạn · Không máy chủ trung gian · Không thu thập dữ liệu đo lường</p>
+<p align="center"><strong>Dịch trang web và phụ đề bằng mô hình bạn lựa chọn.</strong><br>Mã nguồn mở · Khóa API của bạn · Mô hình đám mây hoặc cục bộ</p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
   <a href="./zh-CN.md"><kbd>简体中文</kbd></a>
@@ -34,8 +34,7 @@
 ## Vì sao chọn BrowserTranslate?
 
 - **Mô hình của bạn, khóa của bạn.** Kết nối API đám mây, bất kỳ endpoint tương thích OpenAI nào hoặc một môi trường chạy cục bộ — hoặc bắt đầu với dịch vụ miễn phí của Microsoft và Google, không cần khóa.
-- **Trực tiếp, không trung gian.** Văn bản đi thẳng từ trình duyệt đến nhà cung cấp bạn chọn. Dự án không vận hành máy chủ nào và không thu thập dữ liệu đo lường.
-- **Sinh ra để đọc.** Văn bản được chọn, cả trang web và phụ đề video — mỗi loại có nhà cung cấp và mô hình riêng.
+- **Mỗi việc một mô hình.** Văn bản được chọn, cả trang web và phụ đề video có thể dùng nhà cung cấp và mô hình riêng.
 
 <a id="features"></a>
 ## Tính năng
@@ -79,10 +78,10 @@ Cần Firefox 140 trở lên. Tải `…-firefox.xpi` mới nhất — đã đư
 
 Phần cài đặt chia thành các trang **Chung**, **Dịch**, **Nhà cung cấp**, **Phụ đề** và **Dữ liệu**. [Hướng dẫn sử dụng](./develop/usage.md) (tiếng Anh) trình bày chi tiết từng tính năng.
 
-<a id="privacy"></a>
-## Quyền riêng tư
+<a id="data-handling"></a>
+## Xử lý dữ liệu
 
-Không máy chủ trung gian, không phân tích, không ghi nhật ký từ xa. Văn bản bạn dịch chỉ được gửi đến dịch vụ bạn đã chọn. Cài đặt và khóa API nằm trong bộ nhớ tiện ích cục bộ của trình duyệt và **không được mã hóa**. Các tùy chọn miễn phí của Microsoft và Google dùng endpoint công khai không chính thức, không liên kết với các hãng này và không có bảo đảm — hãy đọc [thông báo](./develop/free-services.md) trước khi dựa vào chúng.
+Văn bản bạn dịch được gửi đến dịch vụ bạn đã chọn và được xử lý theo điều khoản của dịch vụ đó; với mô hình cục bộ, văn bản ở lại trên máy chạy mô hình. Cài đặt và khóa API nằm trong bộ nhớ tiện ích cục bộ của trình duyệt và **không được mã hóa**. Các tùy chọn miễn phí của Microsoft và Google dùng endpoint công khai không chính thức, không liên kết với các hãng này và không có bảo đảm — hãy đọc [thông báo](./develop/free-services.md) trước khi dựa vào chúng.
 
 <a id="documentation"></a>
 ## Tài liệu
@@ -91,7 +90,7 @@ Bằng tiếng Anh, trong [`readmes/develop/`](./develop/README.md):
 
 - [Hướng dẫn sử dụng](./develop/usage.md) — mọi tính năng, nhà cung cấp và mô hình, điều khiển suy luận, prompt cơ sở
 - [Dịch vụ dịch miễn phí](./develop/free-services.md)
-- [Kiến trúc, quyền riêng tư và kiểm chứng](./develop/architecture.md)
+- [Kiến trúc, dữ liệu và kiểm chứng](./develop/architecture.md)
 - [Build từ mã nguồn](./develop/building.md) — `pnpm dev`, bản build Firefox, đóng gói
 
 Ghi chú phát hành nằm trong [nhật ký thay đổi](../CHANGELOG.md); báo lỗi và đề xuất xin gửi tại [Issues](https://github.com/Lewen-Cai/browser-translate/issues).

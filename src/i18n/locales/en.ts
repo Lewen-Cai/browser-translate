@@ -41,7 +41,6 @@ export const en = {
   // Popup / options shared
   settings: 'Settings',
   openFullSettings: 'Open full settings',
-  privacyTagline: 'Open-source · BYOK · Zero relay · Zero telemetry',
   ready: 'Ready',
   notConfigured: 'Not configured',
   // Sections

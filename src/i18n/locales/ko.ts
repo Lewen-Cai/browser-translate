@@ -40,7 +40,6 @@ export const ko: Record<StringKey, string> = {
   // Popup / options shared
   settings: '설정',
   openFullSettings: '전체 설정 열기',
-  privacyTagline: '오픈소스 · 내 키 사용 · 중계 없음 · 텔레메트리 없음',
   ready: '준비됨',
   notConfigured: '설정되지 않음',
   // Sections

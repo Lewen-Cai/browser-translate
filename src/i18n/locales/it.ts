@@ -38,7 +38,6 @@ export const it: Record<StringKey, string> = {
   loading: 'Caricamento…',
   settings: 'Impostazioni',
   openFullSettings: 'Apri tutte le impostazioni',
-  privacyTagline: 'Open source · La tua chiave · Nessun intermediario · Nessuna telemetria',
   ready: 'Pronto',
   notConfigured: 'Non configurato',
   providerPermissionDenied: 'È necessaria l’autorizzazione per raggiungere questo endpoint.',

@@ -38,7 +38,6 @@ export const tr: Record<StringKey, string> = {
   loading: 'Yükleniyor…',
   settings: 'Ayarlar',
   openFullSettings: 'Tüm ayarları aç',
-  privacyTagline: 'Açık kaynak · Kendi anahtarınız · Aracı yok · Telemetri yok',
   ready: 'Hazır',
   notConfigured: 'Yapılandırılmadı',
   providerPermissionDenied: 'Bu uç noktaya erişim izni gereklidir.',

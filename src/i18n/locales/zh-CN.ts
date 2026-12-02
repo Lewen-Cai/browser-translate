@@ -40,7 +40,6 @@ export const zhCN: Record<StringKey, string> = {
   // Popup / options shared
   settings: '设置',
   openFullSettings: '打开完整设置',
-  privacyTagline: '开源 · 自带 Key · 零中转 · 零遥测',
   ready: '已就绪',
   notConfigured: '尚未配置',
   // Sections

@@ -1,6 +1,6 @@
-<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — 隱私優先的瀏覽器翻譯" width="900"></p>
+<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — 網頁與字幕翻譯" width="900"></p>
 <h1 align="center">BrowserTranslate</h1>
-<p align="center"><strong>用你選擇的模型，閱讀網頁與影片字幕。</strong><br>開源瀏覽器翻譯 · 自備 API Key · 無中繼伺服器 · 零遙測</p>
+<p align="center"><strong>用你選擇的模型，翻譯網頁與影片字幕。</strong><br>開源瀏覽器翻譯 · 自備 API Key · 雲端或本機模型</p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
   <a href="./zh-CN.md"><kbd>简体中文</kbd></a>
@@ -34,8 +34,7 @@
 ## 為什麼選擇 BrowserTranslate？
 
 - **你的模型，你的金鑰。** 連接雲端 API、任何相容 OpenAI 的端點或本機執行環境；也可以先使用免費的 Microsoft 與 Google 翻譯服務，不需要金鑰。
-- **直接連線，沒有中繼。** 文字從瀏覽器直接傳送給你選擇的服務商。本專案不營運任何伺服器，也不收集遙測資料。
-- **專為閱讀設計。** 選取文字、整個網頁和影片字幕，各自可以指定服務商與模型。
+- **不同場景，不同模型。** 選取文字、整個網頁和影片字幕可以分別指定服務商與模型。
 
 <a id="features"></a>
 ## 功能
@@ -79,10 +78,10 @@
 
 設定分為**通用**、**翻譯**、**服務商**、**字幕**與**資料**五頁。各項功能的詳細說明請見[使用指南](./develop/usage.md)。
 
-<a id="privacy"></a>
-## 隱私
+<a id="data-handling"></a>
+## 資料處理
 
-沒有中繼伺服器、沒有使用分析、沒有遠端記錄。你翻譯的文字只會傳送給你選擇的服務。設定與 API 金鑰保存在瀏覽器本機的擴充功能儲存空間中，**並未加密**。免費的 Microsoft 與 Google 選項使用非官方的公開端點，與兩家公司沒有任何關係，也不提供任何擔保——使用前請先閱讀[說明](./develop/free-services.md)。
+你翻譯的文字會傳送給你選擇的服務，並依該服務的條款處理；使用本機模型時，文字只留在執行模型的那台機器上。設定與 API 金鑰保存在瀏覽器本機的擴充功能儲存空間中，**並未加密**。免費的 Microsoft 與 Google 選項使用非官方的公開端點，與兩家公司沒有任何關係，也不提供任何擔保——使用前請先閱讀[說明](./develop/free-services.md)。
 
 <a id="documentation"></a>
 ## 文件
@@ -91,7 +90,7 @@
 
 - [使用指南](./develop/usage.md) — 所有功能、服務商與模型、模型思考、基礎 Prompt
 - [免費翻譯服務](./develop/free-services.md)
-- [架構、隱私與驗證](./develop/architecture.md)
+- [架構、資料與驗證](./develop/architecture.md)
 - [從原始碼建置](./develop/building.md) — `pnpm dev`、Firefox 建置、封裝
 
 版本變更請見[更新紀錄](../CHANGELOG.md)；問題與建議請提交至 [Issues](https://github.com/Lewen-Cai/browser-translate/issues)。

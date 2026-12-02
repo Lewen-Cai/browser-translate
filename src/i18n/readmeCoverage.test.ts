@@ -26,7 +26,7 @@ const navTarget = (from: string, to: string) => {
  */
 const sections = [
   'why', 'features', 'installation', 'install-chrome', 'install-edge', 'install-firefox',
-  'quick-start', 'privacy', 'documentation', 'acknowledgements', 'license',
+  'quick-start', 'data-handling', 'documentation', 'acknowledgements', 'license',
 ];
 const DEVELOP = 'readmes/develop';
 const developDocs = ['README.md', 'usage.md', 'free-services.md', 'self-hosting.md', 'architecture.md', 'building.md'];

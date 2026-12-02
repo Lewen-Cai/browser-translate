@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="../assets/banner.png" alt="BrowserTranslate — 隐私优先的浏览器翻译" width="900">
+  <img src="../assets/banner.png" alt="BrowserTranslate — 网页与字幕翻译" width="900">
 </p>
 <h1 align="center">BrowserTranslate</h1>
 <p align="center">
-  <strong>用你选择的模型，阅读网页与视频字幕。</strong><br>
-  开源浏览器翻译 · 自带 API Key · 零中转 · 零遥测
+  <strong>用你选择的模型，翻译网页与视频字幕。</strong><br>
+  开源浏览器翻译 · 自带 API Key · 云端或本地模型
 </p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
@@ -41,8 +41,7 @@
 ## 为什么选择 BrowserTranslate？
 
 - **你的模型，你的 Key。** 接入云端 API、任意兼容 OpenAI 的端点或本地运行时；也可以先用免费的微软和谷歌翻译服务，无需 Key。
-- **直连，无中转。** 文本从浏览器直接发往你选择的服务商。本项目不运营服务器，也不收集遥测数据。
-- **为阅读而生。** 划词、整页和视频字幕，各自可以指定服务商和模型。
+- **不同场景，不同模型。** 划词、整页和视频字幕可以分别指定服务商和模型。
 
 <a id="features"></a>
 ## 功能
@@ -86,10 +85,10 @@
 
 设置分为**通用**、**翻译**、**服务商**、**字幕**和**数据**五页。各项功能的详细说明见[使用指南](./develop/usage.md)。
 
-<a id="privacy"></a>
-## 隐私
+<a id="data-handling"></a>
+## 数据处理
 
-没有中转服务器，没有统计分析，没有远程日志。你翻译的文本只会发送给你选择的服务。设置和 API Key 保存在浏览器本地的扩展存储中，**未加密**。免费的微软和谷歌选项使用非官方公开端点，与这两家公司无任何关联，也不作任何担保——使用前请阅读[说明](./develop/free-services.md)。
+你翻译的文本会发送给你选择的服务，并按该服务的条款处理；使用本地模型时，文本只留在运行模型的那台机器上。设置和 API Key 保存在浏览器本地的扩展存储中，**未加密**。免费的微软和谷歌选项使用非官方公开端点，与这两家公司无任何关联，也不作任何担保——使用前请阅读[说明](./develop/free-services.md)。
 
 <a id="documentation"></a>
 ## 文档
@@ -98,7 +97,7 @@
 
 - [使用指南](./develop/usage.md) — 全部功能、服务商与模型、模型思考、基础 Prompt
 - [免费翻译服务](./develop/free-services.md)
-- [架构、隐私与校验](./develop/architecture.md)
+- [架构、数据与校验](./develop/architecture.md)
 - [从源码构建](./develop/building.md) — `pnpm dev`、Firefox 构建、打包
 
 版本变化见[更新日志](../CHANGELOG.md)；问题和建议请提交到 [Issues](https://github.com/Lewen-Cai/browser-translate/issues)。

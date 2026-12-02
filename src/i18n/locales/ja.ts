@@ -40,7 +40,6 @@ export const ja: Record<StringKey, string> = {
   // Popup / options shared
   settings: '設定',
   openFullSettings: '詳細設定を開く',
-  privacyTagline: 'オープンソース · 自分のキー · 中継ゼロ · テレメトリゼロ',
   ready: '準備完了',
   notConfigured: '未設定',
   // Sections

@@ -38,7 +38,6 @@ export const ru: Record<StringKey, string> = {
   loading: 'Загрузка…',
   settings: 'Настройки',
   openFullSettings: 'Открыть все настройки',
-  privacyTagline: 'Открытый код · Ваш ключ · Без посредников · Без телеметрии',
   ready: 'Готово',
   notConfigured: 'Не настроено',
   providerPermissionDenied: 'Необходимо разрешение на доступ к этому адресу.',

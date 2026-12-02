@@ -1,18 +1,18 @@
-# Architecture, privacy and validation
+# Architecture, data and validation
 
 [← Documentation](./README.md)
 
 ## Architecture
 
 <p align="center">
-  <img src="../../assets/framework.png" alt="BrowserTranslate architecture and direct provider connections" width="760">
+  <img src="../../assets/framework.png" alt="BrowserTranslate architecture: content scripts, background worker and provider endpoint" width="760">
 </p>
 
-LLM and machine-translation requests run in the **extension's background script** (a service worker in Chrome and Edge, an event page in Firefox). Website JavaScript is not given your API key. Content scripts display results and integrate with pages/players; site-specific caption retrieval may also run in content or page context. There is no project-operated relay.
+LLM and machine-translation requests run in the **extension's background script** (a service worker in Chrome and Edge, an event page in Firefox). Website JavaScript is not given your API key. Content scripts display results and integrate with pages/players; site-specific caption retrieval may also run in content or page context.
 
-## Privacy and local data
+## Where data goes
 
-The project operates no relay and collects no telemetry: no analytics, remote error reporting or remote logging. This does **not** mean all processing is local: cloud providers receive the text you ask them to translate, while a local runtime can keep model processing on your machine. Caption retrieval contacts the relevant video site. Opening the settings page (unless **Check for updates automatically** is off), or pressing **Check for updates** there, asks GitHub for the newest release, sending nothing about you or your settings; services receive normal network metadata such as your IP address.
+Requests go from the browser to the service you selected. Cloud providers receive the text you ask them to translate and handle it under their own terms, while a local runtime can keep model processing on your machine. Caption retrieval contacts the relevant video site. Opening the settings page (unless **Check for updates automatically** is off), or pressing **Check for updates** there, asks GitHub for the newest release, sending nothing about you or your settings; services receive normal network metadata such as your IP address.
 
 Settings, API keys and the translation cache are stored in the browser's extension storage (`chrome.storage.local`; Firefox's equivalent). **The extension does not encrypt API keys.** A settings export is encrypted as a whole (AES-256-GCM), since a self-hosted server's address is as private as a key; the encryption key is derived by PBKDF2 from a random password, which is shown once and stored nowhere. Only the format, the `encrypted` field, the extension version and the export time stay readable. API keys are left out unless asked for. The cache is one storage key per translation, with no index to keep in step; past 5 MB the oldest entries are dropped until 4 MB remain, so it never competes with settings for the browser's 10 MB. Cache is not exported. No browsable translation-history feature is maintained.
 

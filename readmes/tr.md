@@ -1,6 +1,6 @@
-<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — gizlilik odaklı tarayıcı çevirisi" width="900"></p>
+<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — web sayfası ve altyazı çevirisi" width="900"></p>
 <h1 align="center">BrowserTranslate</h1>
-<p align="center"><strong>Web sayfalarını ve altyazıları seçtiğiniz modelle okuyun.</strong><br>Açık kaynak · Kendi API anahtarınız · Aracı sunucu yok · Telemetri yok</p>
+<p align="center"><strong>Web sayfalarını ve altyazıları seçtiğiniz modelle çevirin.</strong><br>Açık kaynak · Kendi API anahtarınız · Bulut veya yerel modeller</p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
   <a href="./zh-CN.md"><kbd>简体中文</kbd></a>
@@ -34,8 +34,7 @@
 ## Neden BrowserTranslate?
 
 - **Modeliniz, anahtarınız.** Bir bulut API'sine, OpenAI uyumlu herhangi bir uç noktaya ya da yerel bir çalışma ortamına bağlanın — veya anahtar gerektirmeyen ücretsiz Microsoft ve Google hizmetleriyle başlayın.
-- **Doğrudan, aracısız.** Metin tarayıcınızdan doğrudan seçtiğiniz sağlayıcıya gider. Bu projenin bir sunucusu yoktur ve telemetri toplamaz.
-- **Okumak için tasarlandı.** Seçili metin, sayfanın tamamı ve video altyazıları; her biri kendi sağlayıcısı ve modeliyle.
+- **Her iş için ayrı bir model.** Seçili metin, sayfanın tamamı ve video altyazıları için ayrı ayrı sağlayıcı ve model seçebilirsiniz.
 
 <a id="features"></a>
 ## Özellikler
@@ -79,10 +78,10 @@ Firefox 140 veya üzeri gerekir. Mozilla tarafından imzalanmış en son `…-fi
 
 Ayarlar **Genel**, **Çeviri**, **Sağlayıcılar**, **Altyazılar** ve **Veriler** sayfalarına ayrılır. Her özellik [kullanım kılavuzunda](./develop/usage.md) (İngilizce) ayrıntılı olarak anlatılır.
 
-<a id="privacy"></a>
-## Gizlilik
+<a id="data-handling"></a>
+## Verilerin işlenmesi
 
-Aracı sunucu, analiz ya da uzaktan günlük kaydı yok. Çevirdiğiniz metin yalnızca seçtiğiniz hizmete gider. Ayarlar ve API anahtarları tarayıcının yerel uzantı depolamasında kalır ve **şifrelenmez**. Ücretsiz Microsoft ve Google seçenekleri resmî olmayan, herkese açık uç noktalar kullanır; bu şirketlerle bir bağı yoktur ve garanti verilmez. Bunlara güvenmeden önce [bildirimi](./develop/free-services.md) okuyun.
+Çevirdiğiniz metin seçtiğiniz hizmete gönderilir ve o hizmetin koşullarına göre işlenir; yerel bir modelde ise modeli çalıştıran makinede kalır. Ayarlar ve API anahtarları tarayıcının yerel uzantı depolamasında kalır ve **şifrelenmez**. Ücretsiz Microsoft ve Google seçenekleri resmî olmayan, herkese açık uç noktalar kullanır; bu şirketlerle bir bağı yoktur ve garanti verilmez. Bunlara güvenmeden önce [bildirimi](./develop/free-services.md) okuyun.
 
 <a id="documentation"></a>
 ## Belgeler
@@ -91,7 +90,7 @@ Aracı sunucu, analiz ya da uzaktan günlük kaydı yok. Çevirdiğiniz metin ya
 
 - [Kullanım kılavuzu](./develop/usage.md) — tüm özellikler, sağlayıcılar ve modeller, düşünme ayarları, temel istemler
 - [Ücretsiz çeviri hizmetleri](./develop/free-services.md)
-- [Mimari, gizlilik ve doğrulama](./develop/architecture.md)
+- [Mimari, veriler ve doğrulama](./develop/architecture.md)
 - [Kaynaktan derleme](./develop/building.md) — `pnpm dev`, Firefox derlemesi, paketleme
 
 Sürüm notları [değişiklik günlüğünde](../CHANGELOG.md); hata bildirimleri ve istekler için [Issues](https://github.com/Lewen-Cai/browser-translate/issues).

@@ -1,6 +1,6 @@
-<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — terjemahan browser yang mengutamakan privasi" width="900"></p>
+<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — terjemahan halaman web dan subtitel" width="900"></p>
 <h1 align="center">BrowserTranslate</h1>
-<p align="center"><strong>Baca halaman dan subtitel dengan model pilihan Anda.</strong><br>Sumber terbuka · Kunci API sendiri · Tanpa server perantara · Tanpa telemetri</p>
+<p align="center"><strong>Terjemahkan halaman dan subtitel dengan model pilihan Anda.</strong><br>Sumber terbuka · Kunci API sendiri · Model cloud atau lokal</p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
   <a href="./zh-CN.md"><kbd>简体中文</kbd></a>
@@ -34,8 +34,7 @@
 ## Mengapa BrowserTranslate?
 
 - **Model Anda, kunci Anda.** Hubungkan API cloud, endpoint apa pun yang kompatibel dengan OpenAI, atau runtime lokal — atau mulai dengan layanan gratis Microsoft dan Google, tanpa kunci.
-- **Langsung, tanpa perantara.** Teks dikirim dari browser Anda langsung ke penyedia yang Anda pilih. Proyek ini tidak menjalankan server dan tidak mengumpulkan telemetri.
-- **Dibuat untuk membaca.** Teks terpilih, halaman utuh, dan subtitel video, masing-masing dengan penyedia dan modelnya sendiri.
+- **Satu model untuk tiap tugas.** Teks terpilih, halaman utuh, dan subtitel video masing-masing dapat memakai penyedia dan modelnya sendiri.
 
 <a id="features"></a>
 ## Fitur
@@ -79,10 +78,10 @@ Memerlukan Firefox 140 atau lebih baru. Unduh `…-firefox.xpi` terbaru — suda
 
 Pengaturan terbagi menjadi halaman **Umum**, **Terjemahan**, **Penyedia**, **Subtitel**, dan **Data**. [Panduan penggunaan](./develop/usage.md) (bahasa Inggris) membahas setiap fitur secara rinci.
 
-<a id="privacy"></a>
-## Privasi
+<a id="data-handling"></a>
+## Penanganan data
 
-Tanpa server perantara, tanpa analitik, tanpa log jarak jauh. Teks yang Anda terjemahkan hanya dikirim ke layanan yang Anda pilih. Pengaturan dan kunci API tersimpan di penyimpanan ekstensi lokal browser dan **tidak dienkripsi**. Opsi gratis Microsoft dan Google memakai endpoint publik tidak resmi, tanpa afiliasi dan tanpa jaminan — baca [pemberitahuan](./develop/free-services.md) sebelum mengandalkannya.
+Teks yang Anda terjemahkan dikirim ke layanan yang Anda pilih dan diproses sesuai ketentuannya; dengan model lokal, teks tetap berada di komputer yang menjalankannya. Pengaturan dan kunci API tersimpan di penyimpanan ekstensi lokal browser dan **tidak dienkripsi**. Opsi gratis Microsoft dan Google memakai endpoint publik tidak resmi, tanpa afiliasi dan tanpa jaminan — baca [pemberitahuan](./develop/free-services.md) sebelum mengandalkannya.
 
 <a id="documentation"></a>
 ## Dokumentasi
@@ -91,7 +90,7 @@ Dalam bahasa Inggris, di [`readmes/develop/`](./develop/README.md):
 
 - [Panduan penggunaan](./develop/usage.md) — semua fitur, penyedia dan model, kontrol penalaran, prompt dasar
 - [Layanan terjemahan gratis](./develop/free-services.md)
-- [Arsitektur, privasi, dan validasi](./develop/architecture.md)
+- [Arsitektur, data, dan validasi](./develop/architecture.md)
 - [Membangun dari kode sumber](./develop/building.md) — `pnpm dev`, build Firefox, pengemasan
 
 Catatan rilis ada di [changelog](../CHANGELOG.md); laporan bug dan permintaan fitur silakan diajukan di [Issues](https://github.com/Lewen-Cai/browser-translate/issues).

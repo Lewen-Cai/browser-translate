@@ -1,6 +1,6 @@
-<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — 개인정보 보호 중심의 브라우저 번역" width="900"></p>
+<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — 웹페이지와 자막 번역" width="900"></p>
 <h1 align="center">BrowserTranslate</h1>
-<p align="center"><strong>원하는 모델로 웹페이지와 영상 자막을 읽으세요.</strong><br>오픈 소스 · 직접 준비한 API 키 · 중계 서버 없음 · 원격 측정 없음</p>
+<p align="center"><strong>원하는 모델로 웹페이지와 영상 자막을 번역하세요.</strong><br>오픈 소스 · 직접 준비한 API 키 · 클라우드 또는 로컬 모델</p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
   <a href="./zh-CN.md"><kbd>简体中文</kbd></a>
@@ -34,8 +34,7 @@
 ## BrowserTranslate를 선택하는 이유
 
 - **내 모델, 내 키.** 클라우드 API, OpenAI 호환 엔드포인트, 로컬 실행 환경 중 원하는 곳에 연결하세요. 키 없이 무료 Microsoft·Google 서비스로 바로 시작할 수도 있습니다.
-- **중계 없는 직접 연결.** 텍스트는 브라우저에서 선택한 제공업체로 곧바로 전송됩니다. 이 프로젝트는 서버를 운영하지 않으며 원격 측정 데이터도 수집하지 않습니다.
-- **읽기에 맞춘 설계.** 선택한 텍스트, 전체 페이지, 영상 자막마다 제공업체와 모델을 따로 지정할 수 있습니다.
+- **용도마다 다른 모델.** 선택한 텍스트, 전체 페이지, 영상 자막마다 제공업체와 모델을 따로 지정할 수 있습니다.
 
 <a id="features"></a>
 ## 기능
@@ -79,10 +78,10 @@ Firefox 140 이상이 필요합니다. Mozilla가 서명한 최신 `…-firefox.
 
 설정은 **일반**, **번역**, **제공업체**, **자막**, **데이터**로 나뉩니다. 기능별 자세한 설명은 [사용 안내서](./develop/usage.md)(영어)를 참고하세요.
 
-<a id="privacy"></a>
-## 개인정보
+<a id="data-handling"></a>
+## 데이터 처리
 
-중계 서버, 사용 분석, 원격 로그가 없습니다. 번역하는 텍스트는 선택한 서비스로만 전송됩니다. 설정과 API 키는 브라우저의 로컬 확장 프로그램 저장소에 보관되며 **암호화되지 않습니다**. 무료 Microsoft·Google 옵션은 비공식 공개 엔드포인트를 사용하며 제휴 관계나 보증이 없습니다. 이 옵션에 의존하기 전에 [안내문](./develop/free-services.md)을 읽어 주세요.
+번역하는 텍스트는 선택한 서비스로 전송되어 해당 서비스의 약관에 따라 처리됩니다. 로컬 모델을 쓰면 모델을 실행하는 컴퓨터 안에 머뭅니다. 설정과 API 키는 브라우저의 로컬 확장 프로그램 저장소에 보관되며 **암호화되지 않습니다**. 무료 Microsoft·Google 옵션은 비공식 공개 엔드포인트를 사용하며 제휴 관계나 보증이 없습니다. 이 옵션에 의존하기 전에 [안내문](./develop/free-services.md)을 읽어 주세요.
 
 <a id="documentation"></a>
 ## 문서
@@ -91,7 +90,7 @@ Firefox 140 이상이 필요합니다. Mozilla가 서명한 최신 `…-firefox.
 
 - [사용 안내서](./develop/usage.md) — 모든 기능, 제공업체와 모델, 추론 제어, 기본 프롬프트
 - [무료 번역 서비스](./develop/free-services.md)
-- [구조, 개인정보, 검증](./develop/architecture.md)
+- [구조, 데이터, 검증](./develop/architecture.md)
 - [소스에서 빌드하기](./develop/building.md) — `pnpm dev`, Firefox 빌드, 패키징
 
 릴리스 노트는 [변경 기록](../CHANGELOG.md)에서 볼 수 있으며, 버그와 요청은 [Issues](https://github.com/Lewen-Cai/browser-translate/issues)에 남겨 주세요.

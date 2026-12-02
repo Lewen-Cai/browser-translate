@@ -38,7 +38,6 @@ export const vi: Record<StringKey, string> = {
   loading: 'Đang tải…',
   settings: 'Cài đặt',
   openFullSettings: 'Mở toàn bộ cài đặt',
-  privacyTagline: 'Mã nguồn mở · Khóa của bạn · Không trung gian · Không đo lường từ xa',
   ready: 'Sẵn sàng',
   notConfigured: 'Chưa cấu hình',
   providerPermissionDenied: 'Cần cấp quyền truy cập địa chỉ dịch vụ này.',

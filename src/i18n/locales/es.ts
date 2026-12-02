@@ -40,7 +40,6 @@ export const es: Record<StringKey, string> = {
   // Popup / options shared
   settings: 'Ajustes',
   openFullSettings: 'Abrir ajustes completos',
-  privacyTagline: 'Código abierto · Tu propia clave · Sin intermediarios · Sin telemetría',
   ready: 'Listo',
   notConfigured: 'Sin configurar',
   // Sections

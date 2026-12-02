@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./assets/banner.png" alt="BrowserTranslate — privacy-first browser translation" width="900">
+  <img src="./assets/banner.png" alt="BrowserTranslate — webpage and subtitle translation" width="900">
 </p>
 <h1 align="center">BrowserTranslate</h1>
 <p align="center">
-  <strong>Read webpages and subtitles with the model you choose.</strong><br>
-  Open-source browser translation · Bring your own key · No relay · No telemetry
+  <strong>Translate webpages and subtitles with the model you choose.</strong><br>
+  Open-source browser translation · Bring your own key · Cloud or local models
 </p>
 
 <p align="center">
@@ -42,8 +42,7 @@
 ## Why BrowserTranslate?
 
 - **Your model, your key.** Connect a cloud API, any OpenAI-compatible endpoint or a local runtime — or start with the free Microsoft and Google services, no key needed.
-- **Direct, no relay.** Text goes from your browser straight to the provider you chose. This project runs no server and collects no telemetry.
-- **Made for reading.** Selected text, whole pages and video subtitles, each with its own provider and model.
+- **A model for each task.** Selected text, whole pages and video subtitles can each use their own provider and model.
 
 <a id="features"></a>
 ## Features
@@ -87,10 +86,10 @@ Firefox 140 or later. Download the latest `…-firefox.xpi` — signed by Mozill
 
 The settings are split into **General**, **Translation**, **Providers**, **Subtitles** and **Data**. The [usage guide](./readmes/develop/usage.md) covers each feature in detail.
 
-<a id="privacy"></a>
-## Privacy
+<a id="data-handling"></a>
+## Data handling
 
-No relay server, no analytics, no remote logging. The text you translate goes only to the service you selected. Settings and API keys stay in the browser's local extension storage and are **not encrypted**. The free Microsoft and Google options use unofficial public endpoints, with no affiliation and no warranty — read the [notice](./readmes/develop/free-services.md) before relying on them.
+The text you translate is sent to the service you selected and handled under its terms; with a local model it stays on the machine that runs it. Settings and API keys stay in the browser's local extension storage and are **not encrypted**. The free Microsoft and Google options use unofficial public endpoints, with no affiliation and no warranty — read the [notice](./readmes/develop/free-services.md) before relying on them.
 
 <a id="documentation"></a>
 ## Documentation
@@ -99,7 +98,7 @@ In English, under [`readmes/develop/`](./readmes/develop/README.md):
 
 - [Usage guide](./readmes/develop/usage.md) — every feature, providers and models, thinking controls, base prompts
 - [Free translation services](./readmes/develop/free-services.md)
-- [Architecture, privacy and validation](./readmes/develop/architecture.md)
+- [Architecture, data and validation](./readmes/develop/architecture.md)
 - [Building from source](./readmes/develop/building.md) — `pnpm dev`, the Firefox build, packaging
 
 Release notes are in the [changelog](./CHANGELOG.md); bugs and requests go to [Issues](https://github.com/Lewen-Cai/browser-translate/issues).

@@ -2,6 +2,93 @@
 
 All notable changes will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.5] — 2026-12-13
+
+### Added
+- **Subtitles on live streams.** On standard HTML5 players the caption track
+  is followed as it grows, so a live stream keeps translating for as long as
+  it plays; before, translation stopped after the few lines that had arrived
+  when it was switched on. Captions written word by word in a rolling window
+  are combined into sentences and each is translated once, when complete,
+  instead of once per word. Players that load captions as they play, live or
+  not, benefit the same way.
+- **The subtitle button joins unfamiliar control bars.** On a player the
+  extension has no specific support for, the button now sits beside the
+  player's fullscreen control, sized and coloured like it, instead of in the
+  corner of the picture. The corner remains the fallback, and comes after a
+  few seconds rather than twenty.
+- **The settings page looks for a new version when it opens.** It asks GitHub
+  in the background and speaks up only when there is one to install; being up
+  to date, or offline, shows nothing. A switch under **General** turns this
+  off, and the **Check for updates** button still answers either way.
+- **Exported settings are encrypted.** The whole file is locked, server
+  addresses and model names included, with a random password that is shown
+  once to copy; importing the file asks for it. The password is not stored
+  and cannot be recovered. Files from earlier versions still import without
+  one.
+
+### Improved
+- **Full-page translations sit right under what they translate.** A paragraph
+  interrupted by a display formula, a picture or a nested list is translated
+  in parts, each directly below its own text, instead of in one piece at the
+  end with every formula repeated. Translations take on the look of their
+  source, so a heading's translation is a heading, and formulas inside them
+  are drawn as the page draws them. An article's own title block is now
+  translated too, while blocks of only code or numbers are left alone.
+- **Lighter on every page.** The scripts added to a page are 62% smaller and
+  start in about half the time, and the extension is 29% smaller to
+  download. Each script now carries only the interface text it uses, and the
+  card is built when it is first needed.
+
+### Fixed
+- **Firefox: the engine menus in the toolbar popup would not open.** Firefox
+  resizes the popup as a menu appears, and the menu took that as a reason to
+  close. It now stays open and follows the new size.
+- **Firefox: models on a plain `http://` server could not be reached** unless
+  they ran on the same computer, because Firefox switched the address to
+  `https://`. The address is now used as entered.
+- **Firefox: the popup never showed the website's own icon,** only a globe.
+- **Full-page translation slowed down as the cache grew,** and stopped with a
+  quota error once storage was full. Saving a translation now costs the same
+  however many are stored, and a full cache makes room for itself.
+- **The subtitle switch could not be turned off after an error.** When
+  translation stopped by itself, as on a YouTube live stream, the menu still
+  showed it as on, and each press started it again. The menu also stays in
+  place now when the player hides its controls.
+- **Replays of YouTube live streams can be translated.** They were refused as
+  if still live. The broadcast captions some of them carry are read as whole
+  words too, instead of two letters at a time. Streams on air are still not
+  supported.
+- **The subtitle button could not be clicked on some players.** A press went
+  through it to the player underneath, pausing the video instead of opening
+  the menu. Pressing the button again now also closes the menu.
+- **Subtitles followed the wrong video** on pages with two, such as a talk
+  shown beside its slides, when the one without captions was the bigger.
+- **The page's own captions showed under ours** on players that leave
+  drawing captions to the browser.
+- A corner button now fades with the player's controls, and a settings change
+  made while a page was loading no longer leaves a second subtitle overlay.
+- **Math formulas are translated once, and shown as formulas.** On pages
+  that render math with KaTeX or MathJax, a selection or a full-page
+  paragraph used to carry every formula two or three times over, TeX source
+  included, and the translation showed it all as raw text. Each formula now
+  goes out as a placeholder and comes back as the page's own formula, in the
+  card and on the page; text without formulas is read exactly as before.
+  MediaWiki math and plain MathML are covered too. Copying a translation
+  writes its formulas as TeX, selecting a formula alone sends its TeX, and a
+  paragraph that is only an equation is left untranslated on a full page.
+
+### Changed
+- **The cache is off in a new installation, and limited by size instead of by
+  days.** It holds up to 5 MB, around 11,000 paragraphs, then clears the
+  oldest. An existing installation keeps its switch as it is.
+- The extension no longer asks for the `contextMenus` and `alarms`
+  permissions, which it does not need.
+- Dependencies: Preact 11, and minor updates including ESLint 10.16 and
+  Vite 8.4.
+  `pnpm audit` is clean again, none of its findings having been in code the
+  extension ships.
+
 ## [0.2.4] — 2026-11-29
 
 ### Added

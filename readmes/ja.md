@@ -1,6 +1,6 @@
-<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — プライバシーを重視したブラウザ翻訳" width="900"></p>
+<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — ウェブページと字幕の翻訳" width="900"></p>
 <h1 align="center">BrowserTranslate</h1>
-<p align="center"><strong>好きなモデルで、ウェブページと動画字幕を読む。</strong><br>オープンソース · 自分の API キー · 中継サーバーなし · テレメトリなし</p>
+<p align="center"><strong>好きなモデルで、ウェブページと動画字幕を翻訳。</strong><br>オープンソース · 自分の API キー · クラウドまたはローカルのモデル</p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
   <a href="./zh-CN.md"><kbd>简体中文</kbd></a>
@@ -34,8 +34,7 @@
 ## BrowserTranslate を選ぶ理由
 
 - **自分のモデル、自分のキー。** クラウド API、任意の OpenAI 互換エンドポイント、ローカル実行環境に接続できます。キー不要の無料 Microsoft・Google サービスから始めることもできます。
-- **直接接続、中継なし。** テキストはブラウザから選択したプロバイダーへ直接送られます。当プロジェクトはサーバーを運営せず、テレメトリも収集しません。
-- **読むための設計。** 選択テキスト、ページ全体、動画字幕のそれぞれに、別々のプロバイダーとモデルを割り当てられます。
+- **用途ごとにモデルを選択。** 選択テキスト、ページ全体、動画字幕のそれぞれに、別々のプロバイダーとモデルを割り当てられます。
 
 <a id="features"></a>
 ## 機能
@@ -79,10 +78,10 @@ Firefox 140 以降が必要です。最新の `…-firefox.xpi`（Mozilla の署
 
 設定は**全般**、**翻訳**、**プロバイダー**、**字幕**、**データ**の 5 つに分かれています。各機能の詳細は[使い方ガイド](./develop/usage.md)を参照してください。
 
-<a id="privacy"></a>
-## プライバシー
+<a id="data-handling"></a>
+## データの取り扱い
 
-中継サーバー、アクセス解析、リモートログはいずれもありません。翻訳するテキストは選択したサービスにのみ送られます。設定と API キーはブラウザのローカル拡張機能ストレージに保存され、**暗号化されません**。無料の Microsoft・Google オプションは非公式の公開エンドポイントを使っており、両社とは無関係で、何の保証もありません。利用する前に[注意事項](./develop/free-services.md)をお読みください。
+翻訳するテキストは選択したサービスに送信され、そのサービスの規約に従って扱われます。ローカルモデルの場合は、モデルを実行しているマシンの中にとどまります。設定と API キーはブラウザのローカル拡張機能ストレージに保存され、**暗号化されません**。無料の Microsoft・Google オプションは非公式の公開エンドポイントを使っており、両社とは無関係で、何の保証もありません。利用する前に[注意事項](./develop/free-services.md)をお読みください。
 
 <a id="documentation"></a>
 ## ドキュメント
@@ -91,7 +90,7 @@ Firefox 140 以降が必要です。最新の `…-firefox.xpi`（Mozilla の署
 
 - [使い方ガイド](./develop/usage.md) — 全機能、プロバイダーとモデル、思考の制御、基本プロンプト
 - [無料翻訳サービス](./develop/free-services.md)
-- [アーキテクチャ、プライバシー、検証](./develop/architecture.md)
+- [アーキテクチャ、データ、検証](./develop/architecture.md)
 - [ソースからのビルド](./develop/building.md) — `pnpm dev`、Firefox 版のビルド、パッケージ化
 
 リリースノートは[変更履歴](../CHANGELOG.md)に、不具合の報告や要望は [Issues](https://github.com/Lewen-Cai/browser-translate/issues) へどうぞ。

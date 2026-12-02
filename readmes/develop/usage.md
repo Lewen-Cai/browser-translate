@@ -29,7 +29,7 @@ Translates page content in place, keeping originals above translations and gener
 
 ## Video subtitles
 
-Works with existing captions on **YouTube**, **Zoom cloud recordings**, **Canvas course recordings**, and compatible players exposing captions through standard `<track>`/TextTrack mechanisms, including **live streams** whose captions arrive as they play. Support depends on the site's player and accessible caption track; not every embedded player has been tested. YouTube live streams are not supported. **No audio transcription is performed.**
+Works with existing captions on **YouTube**, **Zoom cloud recordings**, **Canvas course recordings**, and compatible players exposing captions through standard `<track>`/TextTrack mechanisms, including **live streams** whose captions arrive as they play. Support depends on the site's player and accessible caption track; not every embedded player has been tested. YouTube live streams are not supported while on air; their replays are. **No audio transcription is performed.**
 
 Click the translation icon in the player's controls, then enable subtitle translation. On a player the extension has no specific support for, the button joins the control bar beside the player's fullscreen control; if no control bar can be found, it appears in a corner of the video.
 

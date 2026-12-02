@@ -38,7 +38,6 @@ export const id: Record<StringKey, string> = {
   loading: 'Memuat…',
   settings: 'Pengaturan',
   openFullSettings: 'Buka semua pengaturan',
-  privacyTagline: 'Sumber terbuka · Kunci sendiri · Tanpa perantara · Tanpa telemetri',
   ready: 'Siap',
   notConfigured: 'Belum dikonfigurasi',
   providerPermissionDenied: 'Diperlukan izin untuk mengakses endpoint ini.',

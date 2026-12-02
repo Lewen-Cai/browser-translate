@@ -38,7 +38,6 @@ export const ptBR: Record<StringKey, string> = {
   loading: 'Carregando…',
   settings: 'Configurações',
   openFullSettings: 'Abrir configurações completas',
-  privacyTagline: 'Código aberto · Sua chave · Sem intermediários · Sem telemetria',
   ready: 'Pronto',
   notConfigured: 'Não configurado',
   providerPermissionDenied: 'É necessária permissão para acessar este endpoint.',

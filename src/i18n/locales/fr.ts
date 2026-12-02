@@ -40,7 +40,6 @@ export const fr: Record<StringKey, string> = {
   // Popup / options shared
   settings: 'Paramètres',
   openFullSettings: 'Ouvrir tous les paramètres',
-  privacyTagline: 'Open source · Votre propre clé · Sans relais · Sans télémétrie',
   ready: 'Prêt',
   notConfigured: 'Non configuré',
   // Sections

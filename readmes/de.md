@@ -1,6 +1,6 @@
-<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — datenschutzorientierte Übersetzung im Browser" width="900"></p>
+<p align="center"><img src="../assets/banner.png" alt="BrowserTranslate — Übersetzung von Webseiten und Untertiteln" width="900"></p>
 <h1 align="center">BrowserTranslate</h1>
-<p align="center"><strong>Webseiten und Untertitel mit dem Modell deiner Wahl lesen.</strong><br>Open Source · Eigener API-Schlüssel · Kein Relay · Keine Telemetrie</p>
+<p align="center"><strong>Webseiten und Untertitel mit dem Modell deiner Wahl übersetzen.</strong><br>Open Source · Eigener API-Schlüssel · Cloud- oder lokale Modelle</p>
 <p align="center">
   <a href="../README.md"><kbd>English</kbd></a>
   <a href="./zh-CN.md"><kbd>简体中文</kbd></a>
@@ -36,8 +36,7 @@
 ## Warum BrowserTranslate?
 
 - **Dein Modell, dein Schlüssel.** Verbinde eine Cloud-API, einen beliebigen OpenAI-kompatiblen Endpunkt oder eine lokale Laufzeitumgebung — oder starte mit den kostenlosen Diensten von Microsoft und Google, ganz ohne Schlüssel.
-- **Direkt, ohne Relay.** Texte gehen aus deinem Browser direkt zum gewählten Anbieter. Das Projekt betreibt keinen Server und erhebt keine Telemetrie.
-- **Fürs Lesen gemacht.** Markierter Text, ganze Seiten und Videountertitel — jeweils mit eigenem Anbieter und Modell.
+- **Für jede Aufgabe ein Modell.** Markierter Text, ganze Seiten und Videountertitel können jeweils einen eigenen Anbieter und ein eigenes Modell nutzen.
 
 <a id="features"></a>
 ## Funktionen
@@ -81,10 +80,10 @@ Ab Firefox 140. Die neueste `…-firefox.xpi` herunterladen — sie ist von Mozi
 
 Die Einstellungen gliedern sich in **Allgemein**, **Übersetzung**, **Anbieter**, **Untertitel** und **Daten**. Die [Bedienungsanleitung](./develop/usage.md) beschreibt jede Funktion im Detail.
 
-<a id="privacy"></a>
-## Datenschutz
+<a id="data-handling"></a>
+## Umgang mit Daten
 
-Kein Relay-Server, keine Analyse, keine Remote-Protokolle. Der Text, den du übersetzt, geht nur an den gewählten Dienst. Einstellungen und API-Schlüssel bleiben im lokalen Erweiterungsspeicher des Browsers und sind **nicht verschlüsselt**. Die kostenlosen Optionen von Microsoft und Google nutzen inoffizielle öffentliche Endpunkte, ohne Verbindung zu den Unternehmen und ohne Gewährleistung — lies vor der Nutzung den [Hinweis](./develop/free-services.md).
+Der Text, den du übersetzt, geht an den gewählten Dienst und unterliegt dessen Bedingungen; bei einem lokalen Modell bleibt er auf dem Rechner, auf dem es läuft. Einstellungen und API-Schlüssel bleiben im lokalen Erweiterungsspeicher des Browsers und sind **nicht verschlüsselt**. Die kostenlosen Optionen von Microsoft und Google nutzen inoffizielle öffentliche Endpunkte, ohne Verbindung zu den Unternehmen und ohne Gewährleistung — lies vor der Nutzung den [Hinweis](./develop/free-services.md).
 
 <a id="documentation"></a>
 ## Dokumentation
@@ -93,7 +92,7 @@ Auf Englisch, unter [`readmes/develop/`](./develop/README.md):
 
 - [Bedienungsanleitung](./develop/usage.md) — alle Funktionen, Anbieter und Modelle, Denksteuerung, Basis-Prompts
 - [Kostenlose Übersetzungsdienste](./develop/free-services.md)
-- [Architektur, Datenschutz und Antwortprüfung](./develop/architecture.md)
+- [Architektur, Daten und Antwortprüfung](./develop/architecture.md)
 - [Aus dem Quellcode bauen](./develop/building.md) — `pnpm dev`, der Firefox-Build, Paketierung
 
 Versionshinweise stehen im [Änderungsprotokoll](../CHANGELOG.md); Fehler und Wünsche gehören in die [Issues](https://github.com/Lewen-Cai/browser-translate/issues).

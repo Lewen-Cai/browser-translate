@@ -40,7 +40,6 @@ export const zhTW: Record<StringKey, string> = {
   // Popup / options shared
   settings: '設定',
   openFullSettings: '開啟完整設定',
-  privacyTagline: '開源 · 自帶 Key · 零中繼 · 零遙測',
   ready: '已就緒',
   notConfigured: '尚未設定',
   // Sections
