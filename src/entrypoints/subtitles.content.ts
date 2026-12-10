@@ -74,12 +74,22 @@ function frameCouldHoldAPlayer(): boolean {
 const PLAYER_WAIT_TRIES = 40;
 const PLAYER_WAIT_MS = 500;
 
+/**
+ * Once the video is ready, how many looks a site with somewhere else to put
+ * the button gives its named bar. Such a bar normally arrives with the video;
+ * one still missing after this is not coming, and the button finds the bar
+ * another way rather than keep the reader waiting the full twenty seconds.
+ */
+const BAR_WAIT_TRIES = 6;
+
 function attachWhenPlayerReady(subs: VideoSubTranslator, site: SubtitleSite): void {
   const container = site.button?.container;
+  let barTries = site.button?.fallback ? BAR_WAIT_TRIES : Infinity;
   const attempt = (n: number) => {
-    const ready = (site.readyToProbe?.() ?? site.findVideo() !== null)
-      && (!container || document.querySelector(container) !== null);
-    if (ready || n <= 0) {
+    const playerReady = site.readyToProbe?.() ?? site.findVideo() !== null;
+    const barReady = !container || document.querySelector(container) !== null;
+    if (playerReady && !barReady) barTries--;
+    if ((playerReady && (barReady || barTries <= 0)) || n <= 0) {
       void subs.attachButton();
       return;
     }
@@ -101,8 +111,13 @@ export default defineContentScript({
     let subtitlePosition: SubtitlePosition = DEFAULT_SUBTITLE_POSITION;
     let subtitleStyle: SubtitleStyle = DEFAULT_SUBTITLE_STYLE;
     let subs: VideoSubTranslator | null = null;
+    // Which reattach() is current. Two settings writes in quick succession
+    // start two; without this both would finish and build a translator each,
+    // and the first one, no longer referenced, would keep its overlay up.
+    let attachRun = 0;
 
     async function reattach() {
+      const mine = ++attachRun;
       subs?.teardown();
       subs = null;
 
@@ -110,6 +125,7 @@ export default defineContentScript({
       if (!site) return;
 
       const data = await client.loadAppData();
+      if (mine !== attachRun) return;
       locale = resolveLocale(data.settings.uiLanguage, navigator.language);
       targetLanguage = data.settings.targetLanguage;
       subtitlePosition = data.settings.subtitlePosition;

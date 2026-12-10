@@ -40,12 +40,17 @@ export async function cuesFromTextTrack(track: TextTrack, timeoutMs = 4000): Pro
   const previousMode = track.mode;
   if (track.mode === 'disabled') track.mode = 'hidden';
 
-  const list = await waitForCues(track, timeoutMs);
+  await waitForCues(track, timeoutMs);
   // Leave a track we woke up in `hidden`, not back in `disabled`: the browser
   // would drop the cues again, and this same track is about to be read on every
   // seek. A track the reader had showing is left showing.
   if (previousMode === 'showing') track.mode = 'showing';
+  return readTextTrack(track);
+}
 
+/** Every cue the track holds right now. */
+function readTextTrack(track: TextTrack): Cue[] {
+  const list = track.cues;
   if (!list) return [];
   const cues = [...(list as unknown as Iterable<TextTrackCue>)]
     .map((cue, i) => ({
@@ -58,13 +63,64 @@ export async function cuesFromTextTrack(track: TextTrack, timeoutMs = 4000): Pro
   return attachSpeakers(cues);
 }
 
-function waitForCues(track: TextTrack, timeoutMs: number): Promise<TextTrackCueList | null> {
-  if (track.cues && track.cues.length > 0) return Promise.resolve(track.cues);
+/** How often a track is looked at for new cues. */
+const WATCH_INTERVAL_MS = 500;
+
+/**
+ * Keep reading a track that is still being written.
+ *
+ * A live stream's captions arrive with the video, a few seconds at a time, and
+ * players that load captions segment by segment do the same on a recording.
+ * Read once, such a track gives the few lines that had arrived when the reader
+ * switched translation on, and the subtitles stop there. This calls back with
+ * the whole track whenever it has changed, until the returned function is
+ * called.
+ *
+ * It looks on a timer as well as on `cuechange`: that event is about which cues
+ * are on screen, not about cues being added, and a track the player has hidden
+ * fires it irregularly if at all.
+ */
+export function watchTextTrack(
+  track: TextTrack,
+  onChange: (cues: Cue[]) => void,
+  intervalMs = WATCH_INTERVAL_MS,
+): () => void {
+  // Empty, so the first look always reports: cues may have arrived between the
+  // first read and the start of watching.
+  let seen = '';
+  const look = () => {
+    const now = signature(track);
+    if (now === seen) return;
+    seen = now;
+    onChange(readTextTrack(track));
+  };
+  const timer = setInterval(look, intervalMs);
+  track.addEventListener?.('cuechange', look);
+  return () => {
+    clearInterval(timer);
+    track.removeEventListener?.('cuechange', look);
+  };
+}
+
+/**
+ * Enough of a track to tell that it changed, without reading every cue: cues
+ * are added at the end and trimmed from the front, and a recogniser revises
+ * the newest one in place.
+ */
+function signature(track: TextTrack): string {
+  const list = track.cues;
+  const count = list?.length ?? 0;
+  if (!list || count === 0) return '0';
+  const first = list[0]!;
+  const last = list[count - 1]!;
+  return `${count}|${first.startTime}|${last.startTime}|${last.endTime}|${cueText(last)}`;
+}
+
+function waitForCues(track: TextTrack, timeoutMs: number): Promise<void> {
   return new Promise((resolve) => {
     const started = Date.now();
     const check = () => {
-      if (track.cues && track.cues.length > 0) return resolve(track.cues);
-      if (Date.now() - started >= timeoutMs) return resolve(track.cues ?? null);
+      if ((track.cues?.length ?? 0) > 0 || Date.now() - started >= timeoutMs) return resolve();
       setTimeout(check, 100);
     };
     check();

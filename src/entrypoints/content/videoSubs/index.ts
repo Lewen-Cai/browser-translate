@@ -7,6 +7,7 @@ import {
 import { mountSubsButton, removeSubsButton, type SubsButtonHandle } from './button';
 import { TranscriptTimeoutError, type SourceChoice, type SubtitleSite } from './site';
 import { activeCue } from '~/core/subtitles/activeCue';
+import { createCueAssembler } from '~/core/subtitles/rollingCues';
 import type { Cue } from '~/core/subtitles/types';
 import type { SubtitlePosition, SubtitleStyle } from '~/core/subtitles/style';
 import { translateBatch, abortTranslate } from '~/messaging/client';
@@ -25,6 +26,19 @@ export interface VideoSubsStrings extends SubtitleUiStrings {
 
 /** How long a reason for stopping stays over the picture. */
 const NOTICE_MS = 6000;
+
+/**
+ * How long a growing track has to stay unchanged before the sentence still
+ * being written is taken as finished. Longer than the few seconds a live
+ * stream's captions arrive in, so a stream that is merely between deliveries
+ * is not mistaken for one that has stopped.
+ */
+const SETTLE_MS = 10_000;
+
+/** The lines worth paying to translate: not a sentence that is still growing. */
+function settledOnly(cues: Cue[]): Cue[] {
+  return cues.filter((cue) => !cue.provisional);
+}
 
 export interface VideoSubTranslatorDeps {
   /** Which player this is. Everything site-shaped lives behind it. */
@@ -62,6 +76,8 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
   let cues: Cue[] = [];
   let rafId = 0;
   let pumpTarget: HTMLVideoElement | null = null;
+  let unwatch: (() => void) | null = null;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
   let enabledMediaKey = '';
   // Which enable() is current. Every await in enable() is followed by a check
   // against it: being "on" again is not enough, because switching the source
@@ -186,7 +202,11 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
     }
     if (stale()) return; // toggled off, or superseded, during the await
     if (fetched.length === 0) { stop(deps.strings.noCaptions); return; }
-    cues = fetched;
+    // A track that may still grow goes through the assembler, which turns
+    // captions written word by word into sentences and holds back the one
+    // still being written. A transcript that arrives whole is used as it is.
+    const assembler = site.watchTranscript ? createCueAssembler() : null;
+    cues = assembler ? assembler.update(fetched) : fetched;
     ui?.showNotice(null);
 
     translator = createCueTranslator({
@@ -204,7 +224,29 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
       },
       concurrency: deps.concurrency,
     });
-    translator.start(cues);
+    translator.start(settledOnly(cues));
+
+    if (assembler && site.watchTranscript) {
+      const apply = (next: Cue[]) => {
+        if (stale()) return;
+        cues = next;
+        translator?.update(settledOnly(cues));
+        pump();
+        ui?.refresh();
+      };
+      // Once the track has been still for a while, nothing more is coming for
+      // the last sentence — the stream paused or ended, or the whole track
+      // was there from the start.
+      const scheduleSettle = () => {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => apply(assembler.settle()), SETTLE_MS);
+      };
+      unwatch = site.watchTranscript((raw) => {
+        apply(assembler.update(raw));
+        scheduleSettle();
+      });
+      scheduleSettle();
+    }
 
     // Translation follows the playhead rather than draining the track, so it has
     // to be nudged as the video moves. timeupdate fires a few times a second,
@@ -244,6 +286,9 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
     button?.setActive(false);
     cancelAnimationFrame(rafId);
     detachPump();
+    unwatch?.();
+    unwatch = null;
+    clearTimeout(settleTimer);
     translator?.teardown();
     translator = null;
     cues = [];
@@ -279,7 +324,7 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
           ensureUi().togglePanel();
           void loadSources(); // the player's captions may have changed since
         },
-      }, site.selectors);
+      }, site.selectors, site.findVideo());
       button.setActive(on);
     }
     ensureUi();

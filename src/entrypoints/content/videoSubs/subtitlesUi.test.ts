@@ -150,6 +150,28 @@ describe('mounting', () => {
     expect(player().style.position).toBe('relative');
   });
 
+  it('hides captions the browser draws itself, on a player whose markup it does not know', () => {
+    // A page that leaves its track showing gets the browser's own captions,
+    // the same words as ours, drawn under them.
+    document.body.innerHTML = '<div class="plain-player"><video></video></div>';
+    const ui = createSubtitlesUi({
+      selectors: { player: '.plain-player' },
+      getLines: () => ({ original: 'Hello', translation: null }),
+      getTargetLang: () => 'zh-CN',
+      strings: STRINGS,
+      getPosition: () => DEFAULT_SUBTITLE_POSITION,
+      onPositionChange: vi.fn(),
+      getStyle: () => DEFAULT_SUBTITLE_STYLE,
+      onStyleChange: vi.fn(),
+      isActive: () => true,
+      onActiveChange: vi.fn(),
+    });
+    ui.setActive(true);
+    expect(document.getElementById('bt-subs-style')?.textContent).toContain('video::cue');
+    ui.teardown();
+    expect(document.getElementById('bt-subs-style')).toBeNull();
+  });
+
   it('restores the native captions when translation is switched off', () => {
     const { ui } = setup({ original: 'Hello', translation: null });
     expect(document.getElementById('bt-subs-style')).not.toBeNull();

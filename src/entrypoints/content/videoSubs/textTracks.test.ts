@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { cuesFromTextTrack, pickTextTrack } from './textTracks';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { cuesFromTextTrack, pickTextTrack, watchTextTrack } from './textTracks';
 
 /** jsdom ships no TextTrack implementation; these carry the fields we read. */
 function cue(startTime: number, endTime: number, text: string) {
@@ -88,5 +88,51 @@ describe('cuesFromTextTrack', () => {
 
   it('gives up rather than hanging when the cues never arrive', async () => {
     expect(await cuesFromTextTrack(track({ cues: [] }), 0)).toEqual([]);
+  });
+});
+
+describe('watchTextTrack', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('reports the track again as cues are added to it', () => {
+    vi.useFakeTimers();
+    const cues = [cue(0, 1, 'First')];
+    const t = track({ mode: 'hidden', cues });
+    const onChange = vi.fn();
+    const stop = watchTextTrack(t, onChange, 100);
+
+    vi.advanceTimersByTime(100);
+    expect(onChange).toHaveBeenLastCalledWith([{ id: 0, startMs: 0, endMs: 1000, text: 'First' }]);
+
+    cues.push(cue(1, 2, 'Second'));
+    vi.advanceTimersByTime(100);
+    expect(onChange.mock.lastCall![0]).toHaveLength(2);
+    stop();
+  });
+
+  it('reports a newest cue the player rewrote in place', () => {
+    vi.useFakeTimers();
+    const latest = { startTime: 0, endTime: 1, text: 'draft' };
+    const t = track({ mode: 'hidden', cues: [latest as unknown as TextTrackCue] });
+    const onChange = vi.fn();
+    const stop = watchTextTrack(t, onChange, 100);
+    vi.advanceTimersByTime(100);
+    latest.text = 'final';
+    vi.advanceTimersByTime(100);
+    expect(onChange.mock.lastCall![0][0].text).toBe('final');
+    stop();
+  });
+
+  it('stays quiet while nothing changes, and stops when told to', () => {
+    vi.useFakeTimers();
+    const cues = [cue(0, 1, 'Only')];
+    const onChange = vi.fn();
+    const stop = watchTextTrack(track({ cues }), onChange, 100);
+    vi.advanceTimersByTime(500);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    stop();
+    cues.push(cue(1, 2, 'Late'));
+    vi.advanceTimersByTime(500);
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });

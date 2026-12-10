@@ -28,7 +28,8 @@ import { DEFAULT_SUBTITLE_POSITION, DEFAULT_SUBTITLE_STYLE } from '~/core/subtit
 import { requestCaptionTracks } from './requestCaptionTracks';
 import { fetchTranscript } from './fetchTranscript';
 import { translateBatch } from '~/messaging/client';
-import { TranscriptTimeoutError } from './site';
+import { TranscriptTimeoutError, type SubtitleSite } from './site';
+import type { Cue } from '~/core/subtitles/types';
 
 const STRINGS: VideoSubsStrings = {
   titleOff: 'off',
@@ -361,7 +362,7 @@ describe('createVideoSubTranslator', () => {
 
   it('removes a stale button left over from a previous video when the new one has no captions', async () => {
     document.querySelector('.ytp-right-controls')!.innerHTML =
-      '<button class="ytp-button bt-yt-subs-button"></button>';
+      '<button class="ytp-button bt-subs-button"></button>';
     vi.mocked(requestCaptionTracks).mockResolvedValueOnce(noTracks as never);
     const t = make();
     await t.attachButton();
@@ -512,6 +513,161 @@ describe('createVideoSubTranslator', () => {
     await flush();
     expect(t.isOn()).toBe(true);
     expect(vi.mocked(fetchTranscript)).toHaveBeenCalledTimes(1);
+    t.teardown();
+  });
+
+  it('closes the menu when the button that opened it is pressed again', async () => {
+    const t = make();
+    await t.attachButton();
+    openMenu();
+    const btn = document.querySelector<HTMLButtonElement>('.bt-subs-button')!;
+    // A real press reaches the document's pointerdown listener before the click.
+    btn.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    btn.click();
+    expect(inMenu('.panel')!.dataset.open).toBe('false');
+    t.teardown();
+  });
+});
+
+describe('captions that are still being written', () => {
+  /** A site whose track grows while it plays, as a live stream's does. */
+  function growingSite(initial: Cue[]) {
+    let onChange: ((cues: Cue[]) => void) | null = null;
+    const video = {
+      currentTime: 0,
+      playbackRate: 1,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+    } as unknown as HTMLVideoElement;
+    const site: SubtitleSite = {
+      id: 'test',
+      selectors: { player: '.stage' },
+      button: { fallback: 'player-corner', width: '40px' },
+      findVideo: () => video,
+      mediaKey: () => 'one',
+      probe: async () => ({ kind: 'ready' }),
+      fetchTranscript: async () => initial,
+      watchTranscript: (cb) => {
+        onChange = cb;
+        return () => { onChange = null; };
+      },
+    };
+    return {
+      site,
+      video,
+      push: (cues: Cue[]) => onChange?.(cues),
+      watching: () => onChange !== null,
+    };
+  }
+
+  function makeFor(site: SubtitleSite) {
+    return createVideoSubTranslator({
+      site,
+      getTargetLang: () => 'zh-CN',
+      strings: STRINGS,
+      notify: vi.fn(),
+      concurrency: 1,
+      getPosition: () => DEFAULT_SUBTITLE_POSITION,
+      setPosition: vi.fn(),
+      getStyle: () => DEFAULT_SUBTITLE_STYLE,
+      setStyle: vi.fn(),
+    });
+  }
+
+  /** Every line sent off to be translated so far. */
+  function asked(): string[] {
+    return vi.mocked(translateBatch).mock.calls.flatMap(([req]) => req.segments);
+  }
+
+  /** Rolling captions: a two-line window, one cue per word. */
+  function rolling(text: string): Cue[] {
+    const lines: string[][] = [[]];
+    return text.split(' ').map((word, i) => {
+      if (lines[lines.length - 1]!.length >= 6) {
+        lines.push([]);
+        if (lines.length > 2) lines.shift();
+      }
+      lines[lines.length - 1]!.push(word);
+      return { id: i, startMs: i * 300, endMs: (i + 1) * 300, text: lines.map((l) => l.join(' ')).join('\n') };
+    });
+  }
+
+  const STORY =
+    'The weather was cold this morning. We walked down to the old harbour and watched the boats ' +
+    'come in. Nobody said a word for a while. Then the rain started again.';
+
+  beforeEach(() => {
+    document.body.innerHTML = '<div class="stage"></div>';
+    vi.mocked(translateBatch).mockImplementation(async (req) => req.segments.map((s) => `译:${s}`));
+  });
+
+  it('keeps translating the lines that arrive after it was switched on', async () => {
+    const hello = { id: 0, startMs: 0, endMs: 2000, text: 'Hello' };
+    const { site, video, push } = growingSite([hello]);
+    const t = makeFor(site);
+    await t.attachButton();
+    turnOn();
+    await flush();
+
+    push([hello, { id: 1, startMs: 2000, endMs: 4000, text: 'World' }]);
+    await flush();
+    (video as { currentTime: number }).currentTime = 2.5;
+    push([hello, { id: 1, startMs: 2000, endMs: 4000, text: 'World' }]);
+    await flush();
+
+    expect(asked()).toEqual(['Hello', 'World']);
+    expect(subtitleLine('.line-main')).toBe('World');
+    expect(subtitleLine('.line-translation')).toBe('译:World');
+    t.teardown();
+  });
+
+  it('translates whole sentences, not each word as it appears', async () => {
+    const track = rolling(STORY);
+    const { site, push } = growingSite(track.slice(0, 16));
+    const t = makeFor(site);
+    await t.attachButton();
+    turnOn();
+    await flush();
+    push(track);
+    await flush();
+
+    expect(asked()).toEqual([
+      'The weather was cold this morning.',
+      'We walked down to the old harbour and watched the boats come in.',
+      'Nobody said a word for a while.',
+    ]);
+    t.teardown();
+  });
+
+  it('translates the newest lines once the track has stopped changing', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { site } = growingSite(rolling(STORY));
+      const t = makeFor(site);
+      await t.attachButton();
+      turnOn();
+      await flush();
+      expect(asked()).not.toContain('Then the rain started again.');
+
+      vi.advanceTimersByTime(10_000);
+      await flush();
+      expect(asked()).toContain('Then the rain started again.');
+      t.teardown();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops following the track when switched off', async () => {
+    const { site, watching } = growingSite([{ id: 0, startMs: 0, endMs: 2000, text: 'Hello' }]);
+    const t = makeFor(site);
+    await t.attachButton();
+    turnOn();
+    await flush();
+    expect(watching()).toBe(true);
+    t.disable();
+    expect(watching()).toBe(false);
     t.teardown();
   });
 });

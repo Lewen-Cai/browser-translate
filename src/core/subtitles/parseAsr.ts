@@ -24,7 +24,8 @@ const NOISE_MARKS = /^[\s♪🎵♫～~]+$/u;
 interface AsrSeg { utf8?: string; tOffsetMs?: number }
 interface AsrEvent { tStartMs?: number; dDurationMs?: number; aAppend?: number; segs?: AsrSeg[] }
 
-interface Word { text: string; startMs: number }
+/** One word of a transcript and when it was first heard. */
+export interface Word { text: string; startMs: number }
 
 /** True when the track uses the appending, word-at-a-time form. */
 export function isScrollingAsr(events: unknown): boolean {
@@ -58,7 +59,7 @@ function collectWords(events: AsrEvent[]): Word[] {
   return words;
 }
 
-function groupIntoSentences(words: Word[], cjk: boolean): Cue[] {
+export function groupIntoSentences(words: readonly Word[], cjk: boolean): Cue[] {
   const maxChars = cjk ? MAX_CHARS_CJK : MAX_CHARS_LATIN;
   const cues: Cue[] = [];
   let buffer: Word[] = [];
@@ -93,12 +94,13 @@ function groupIntoSentences(words: Word[], cjk: boolean): Cue[] {
 }
 
 /** ASR segments carry their own spacing for space-separated languages; CJK has none. */
-function joinWords(words: Word[], cjk: boolean): string {
+function joinWords(words: readonly Word[], cjk: boolean): string {
   const raw = words.map((w) => w.text).join(cjk ? '' : ' ');
   return raw.replace(/\s+/g, cjk ? '' : ' ').trim();
 }
 
-function isNoise(text: string): boolean {
+/** A sound annotation (`[Music]`, `♪`) rather than speech. */
+export function isNoise(text: string): boolean {
   return NOISE.test(text.trim()) || NOISE_MARKS.test(text);
 }
 

@@ -1,4 +1,5 @@
-import { cuesFromTextTrack, pickTextTrack } from '../textTracks';
+import { cuesFromTextTrack, pickTextTrack, watchTextTrack } from '../textTracks';
+import { findControls } from '../controlBar';
 import type { SiteMatcher, SiteProbe, SubtitleSite } from '../site';
 import type { Cue } from '~/core/subtitles/types';
 
@@ -26,7 +27,7 @@ export function createGenericSite(): SubtitleSite {
       // Resolved live: the wrapper is found from the video, and the video may
       // not exist yet when the adapter is built.
       player: `${KNOWN_WRAPPERS}, [data-bt-player]`,
-      controls: '.vjs-control-bar, .plyr__controls, .jw-controlbar',
+      controls: '.vjs-control-bar, .plyr__controls, .jw-controlbar, [data-bt-controls]',
       // Only the containers a known player draws its captions in. A page whose
       // markup we cannot name is left alone: ours goes over the picture either
       // way, and hiding the wrong element would take part of the player with it.
@@ -38,9 +39,9 @@ export function createGenericSite(): SubtitleSite {
       // Beside the player's own fullscreen control, which is reliably the last
       // one, so ours lands among the settings rather than after everything.
       before: '.vjs-fullscreen-control, .plyr__control[data-plyr="fullscreen"], .jw-icon-fullscreen',
-      // A player we do not recognise has no bar to join, and the menu is only
-      // reachable through this button — so it goes in the corner of the picture
-      // rather than nowhere.
+      // A player we do not recognise: its bar is looked for by its fullscreen
+      // control, and without one the button goes in the corner of the
+      // picture rather than nowhere — the menu is only reachable through it.
       fallback: 'player-corner',
       place: 'end',
       width: '40px',
@@ -85,13 +86,38 @@ export function createGenericSite(): SubtitleSite {
       if (!track) throw new Error('no caption track');
       return cuesFromTextTrack(track);
     },
+
+    // A live stream's track grows as it plays, and so does the track of a
+    // player that fetches captions alongside the video segments.
+    watchTranscript(onChange) {
+      const track = pickTextTrack(findVideo()?.textTracks);
+      return track ? watchTextTrack(track, onChange) : () => {};
+    },
   };
 }
 
-/** The biggest video on the page — the one being watched, on a page with more. */
+/**
+ * The video being watched, on a page with more than one: the biggest of those
+ * that have captions. A talk is often a speaker video beside a slides video,
+ * and the reader may make the slides the bigger of the two; going by size
+ * alone would put the subtitles on the slides and read captions from a video
+ * that has none.
+ */
 function findVideo(): HTMLVideoElement | null {
   const videos = [...document.querySelectorAll<HTMLVideoElement>('video')];
   if (videos.length <= 1) return videos[0] ?? null;
+  const captioned = videos.filter(hasCaptions);
+  return biggest(captioned.length > 0 ? captioned : videos);
+}
+
+function hasCaptions(video: HTMLVideoElement): boolean {
+  // A `<track>` declared in the markup counts before the browser has loaded
+  // it; a track a player added from script only shows in `textTracks`.
+  return pickTextTrack(video.textTracks) !== null
+    || video.querySelector('track:not([kind]), track[kind="subtitles"], track[kind="captions"]') !== null;
+}
+
+function biggest(videos: HTMLVideoElement[]): HTMLVideoElement {
   return videos.reduce((best, v) =>
     v.clientWidth * v.clientHeight > best.clientWidth * best.clientHeight ? v : best);
 }
@@ -100,16 +126,29 @@ function findVideo(): HTMLVideoElement | null {
  * Mark the element the overlay should attach to, so a plain CSS selector can
  * find it later. The wrapper differs per player and can only be found from the
  * video outwards, but the UI takes a selector — this is the join between them.
+ *
+ * For a player we know only by its fullscreen control, the wrapper is the one
+ * that holds the controls as well as the video, and the controls' row is
+ * marked too: the overlay measures the bar so the subtitles and the menu sit
+ * clear of it, and it can only measure what is inside its own wrapper.
  */
 function markPlayer(video: HTMLVideoElement): void {
-  const wrapper = video.closest<HTMLElement>(KNOWN_WRAPPERS)
+  const known = video.closest<HTMLElement>(KNOWN_WRAPPERS);
+  const found = known ? null : findControls(video);
+  const wrapper = known
+    ?? found?.player
     ?? (video.offsetParent as HTMLElement | null)
     ?? video.parentElement;
-  if (!wrapper) return;
-  for (const marked of document.querySelectorAll('[data-bt-player]')) {
-    if (marked !== wrapper) marked.removeAttribute('data-bt-player');
+  markOnly('data-bt-player', wrapper);
+  markOnly('data-bt-controls', found?.player ? found.row : null);
+}
+
+/** Put a marker on this element and take it off any other. */
+function markOnly(attribute: string, el: Element | null): void {
+  for (const marked of document.querySelectorAll(`[${attribute}]`)) {
+    if (marked !== el) marked.removeAttribute(attribute);
   }
-  wrapper.setAttribute('data-bt-player', '');
+  el?.setAttribute(attribute, '');
 }
 
 export const genericMatcher: SiteMatcher = {

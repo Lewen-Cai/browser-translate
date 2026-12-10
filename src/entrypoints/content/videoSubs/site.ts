@@ -55,6 +55,13 @@ export interface SubtitleSite {
   listSources?(options: TranscriptOptions): Promise<SourceChoice | null>;
   /** The cues for the current media, once the reader has asked for them. */
   fetchTranscript(options?: TranscriptOptions): Promise<Cue[]>;
+  /**
+   * Keep the transcript coming, for captions that are still being written: a
+   * live stream's, or a player's that loads them as it plays. Calls back with
+   * every cue there is whenever that changes; the returned function stops it.
+   * Sites whose transcript arrives whole leave this out.
+   */
+  watchTranscript?(onChange: (cues: Cue[]) => void): () => void;
 }
 
 export interface TranscriptOptions {
@@ -101,10 +108,13 @@ export interface SiteButtonStyle {
    */
   container?: string;
   /**
-   * Where to put the button when there is no container, or none is found. A
-   * player we do not recognise still has a picture, and a corner of it is a
-   * worse home for a control than a real control bar but a far better one than
-   * nothing — without it there is no way to reach the menu at all.
+   * What to do when there is no container, or none is found — which on any
+   * page we do not control can happen at the next redesign. First the bar is
+   * looked for by its fullscreen control, which nearly every player has and
+   * names (see `controlBar.ts`); failing that the button goes in the corner of
+   * the picture. The video is the one thing certain to be there, and a corner
+   * of it is a worse home than a control bar but far better than nothing:
+   * without the button there is no way to reach the menu at all.
    */
   fallback?: 'player-corner';
   /** The site's own button class, so ours inherits its sizing and hover. */

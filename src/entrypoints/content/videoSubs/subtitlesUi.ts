@@ -270,14 +270,20 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
   }
 
   function hideNativeCaptions(): void {
-    // A site whose captions we cannot name gets left alone: ours is drawn over
-    // the picture either way, and hiding the wrong element would take part of
-    // the player with it.
+    if (document.getElementById(STYLE_ID)) return;
+    // Captions the browser draws itself, from a track the page has showing,
+    // are hidden on every site: they are the same words ours already show.
+    // Hiding them by style rather than by switching the track off leaves the
+    // track loading, which a live stream's captions depend on.
+    const rules = ['video::cue { visibility: hidden !important; }'];
+    // Captions a player draws in its own markup are hidden only where we know
+    // that markup: hiding the wrong element would take part of the player
+    // with it.
     const sel = deps.selectors.nativeCaptions;
-    if (!sel || document.getElementById(STYLE_ID)) return;
+    if (sel) rules.push(`${sel} { display: none !important; }`);
     const style = document.createElement('style');
     style.id = STYLE_ID;
-    style.textContent = `${sel} { display: none !important; }`;
+    style.textContent = rules.join('\n');
     document.head.appendChild(style);
   }
 

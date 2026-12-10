@@ -1,6 +1,8 @@
+import { findControls } from './controlBar';
 import type { SiteButtonStyle, SiteSelectors } from './site';
 
-const BTN_CLASS = 'bt-subs-button';
+/** The class our toggle carries, wherever it is mounted. */
+export const SUBS_BUTTON_CLASS = 'bt-subs-button';
 
 interface ToggleButton extends HTMLButtonElement {
   _btOnToggle?: () => void;
@@ -24,31 +26,47 @@ export interface SubsButtonHandle {
  * across navigation, so a button from the previous video would otherwise linger.
  */
 export function removeSubsButton(): void {
-  document.querySelector(`.${BTN_CLASS}`)?.remove();
+  document.querySelector(`.${SUBS_BUTTON_CLASS}`)?.remove();
 }
 
 /**
- * Put the toggle in the site's own control bar.
+ * Put the toggle in the player's control bar.
  *
- * It borrows the site's button class so it inherits that bar's sizing, spacing
- * and hover, and takes its colours from the same place: a control bar's idea of
- * "this control is on" belongs to the site, and ours standing out from its
- * neighbours would read as a fault rather than as a feature.
+ * In the bar the site's adapter names, it borrows the site's button class so it
+ * inherits that bar's sizing, spacing and hover, and takes its colours from the
+ * same place: a control bar's idea of "this control is on" belongs to the site,
+ * and ours standing out from its neighbours would read as a fault rather than
+ * as a feature.
+ *
+ * Where that bar is not found and the site allows a fallback, the bar is looked
+ * for by its fullscreen control, starting from the video; ours goes beside it,
+ * measured to match. Failing that, it goes in the corner of the picture.
  */
 export function mountSubsButton(
   style: SiteButtonStyle,
   deps: SubsButtonDeps,
   selectors?: SiteSelectors,
+  video?: HTMLVideoElement | null,
 ): SubsButtonHandle {
-  const controls = style.container ? document.querySelector(style.container) : null;
-  const corner = !controls && style.fallback === 'player-corner' && selectors?.player
+  const known = style.container ? document.querySelector(style.container) : null;
+  // Only a site with somewhere else to go goes looking: one without a fallback
+  // has a bar it is certain of, and would rather wait for it.
+  const found = !known && style.fallback && video ? findControls(video) : null;
+  const corner = !known && !found && style.fallback === 'player-corner' && selectors?.player
     ? document.querySelector(selectors.player)
     : null;
   if (corner) cornerFollowsControls(selectors!);
-  const host = controls ?? corner;
+  const host = known ?? found?.row ?? corner;
   if (!host) return { mounted: false, setActive: () => {}, remove: () => {} };
 
-  const idle = style.idleColor ?? '#fff';
+  const anchor = found
+    ? found.fullscreen
+    : !corner && style.before ? host.querySelector<HTMLElement>(style.before) : null;
+  // A bar found this way has no class worth borrowing — its controls' classes
+  // may carry their own icon or state — so ours is measured from the
+  // fullscreen control instead.
+  const measured = found ? measure(found.fullscreen) : null;
+  const idle = measured?.color ?? style.idleColor ?? '#fff';
   const active = style.activeColor ?? '#3ea6ff';
   /**
    * A button wearing the site's own class must not then fight it. The class is
@@ -56,12 +74,12 @@ export function mountSubsButton(
    * forced white on top is what left ours 26px tall and white in a row of 40px
    * black ones, and misaligned by the difference.
    */
-  const borrowed = Boolean(style.className) && !corner;
+  const borrowed = Boolean(style.className) && !corner && !found;
 
-  const existing = host.querySelector<ToggleButton>(`.${BTN_CLASS}`);
+  const existing = host.querySelector<ToggleButton>(`.${SUBS_BUTTON_CLASS}`);
   const btn = (existing ?? document.createElement('button')) as ToggleButton;
   btn.type = 'button';
-  btn.className = style.className ? `${style.className} ${BTN_CLASS}` : BTN_CLASS;
+  btn.className = style.className && !found ? `${style.className} ${SUBS_BUTTON_CLASS}` : SUBS_BUTTON_CLASS;
   btn.title = deps.titleOff;
   btn.setAttribute('aria-pressed', 'false');
   // BrowserTranslate "Languages" glyph as inline SVG. Uses currentColor so the
@@ -86,10 +104,21 @@ export function mountSubsButton(
     ...(corner
       ? [
           'position:absolute', 'top:12px', 'right:12px', 'z-index:2147483000',
+          // Players commonly switch pointer events off on the layers around
+          // the video and take clicks on a layer of their own above it. A
+          // button that inherited that would pass every press through to the
+          // player — which pauses the video instead of opening the menu.
+          'pointer-events:auto',
           `width:${style.width ?? '40px'}`, 'height:34px', 'border:none',
           'border-radius:8px', 'background:rgb(0 0 0 / 0.55)',
           'backdrop-filter:blur(4px)', 'opacity:1', `color:${idle}`,
         ]
+      : measured
+        ? [
+            `width:${measured.width}px`, `height:${measured.height}px`, `margin:${measured.margin}`,
+            'padding:0', 'border:none', 'background:transparent', 'flex:none',
+            'vertical-align:middle', `color:${idle}`,
+          ]
       : borrowed
         ? (style.idleColor
             ? [`color:${style.idleColor}`]
@@ -102,12 +131,16 @@ export function mountSubsButton(
         : [`width:${style.width ?? '48px'}`, 'height:100%', 'vertical-align:top',
            'opacity:0.9', `color:${idle}`]),
   ].join(';');
+  if (measured) {
+    const glyph = btn.querySelector('svg');
+    glyph?.setAttribute('width', String(measured.icon));
+    glyph?.setAttribute('height', String(measured.icon));
+  }
   // Always point the (single) listener at the current handler, so a remount on
   // navigation with a fresh onToggle is honored instead of the stale one.
   btn._btOnToggle = deps.onToggle;
   if (!existing) {
     btn.addEventListener('click', () => btn._btOnToggle?.());
-    const anchor = !corner && style.before ? host.querySelector(style.before) : null;
     if (anchor) host.insertBefore(btn, anchor);
     else if (corner || style.place === 'end') host.appendChild(btn);
     else host.insertBefore(btn, host.firstChild);
@@ -121,10 +154,53 @@ export function mountSubsButton(
       // An empty string hands the colour back to the site's class, which is
       // where a borrowed button's idle colour comes from.
       btn.style.color = isActive ? active : (borrowed && !style.idleColor ? '#fff' : idle);
-      if (!corner && !borrowed) btn.style.opacity = isActive ? '1' : '0.9';
+      if (!corner && !borrowed && !measured) btn.style.opacity = isActive ? '1' : '0.9';
     },
     remove() { btn.remove(); },
   };
+}
+
+interface MeasuredControl {
+  width: number;
+  height: number;
+  margin: string;
+  color: string;
+  /** Glyph size: the share of the box a player's own icons tend to take. */
+  icon: number;
+}
+
+/** The box and colour of a control, or null if it is not laid out to measure. */
+function measure(control: HTMLElement): MeasuredControl | null {
+  const box = control.getBoundingClientRect();
+  if (box.width === 0 || box.height === 0) return null;
+  const computed = getComputedStyle(control);
+  const icon = Math.min(28, Math.max(16, Math.round(Math.min(box.width, box.height) * 0.6)));
+  return {
+    width: Math.round(box.width),
+    height: Math.round(box.height),
+    margin: computed.margin || '0',
+    color: glyphColor(control) ?? (computed.color || '#fff'),
+    icon,
+  };
+}
+
+/**
+ * The colour a control's icon is actually drawn in. An SVG icon is coloured
+ * by its fill or stroke, which need not be the button's text colour — a row of
+ * white icons can sit in buttons whose `color` was never set and is black.
+ */
+function glyphColor(control: HTMLElement): string | null {
+  // Shapes only: a <title> or <defs> has the default black fill too, and
+  // draws nothing.
+  const shapes = 'svg path, svg circle, svg rect, svg polygon, svg polyline, svg line, svg ellipse, svg use';
+  for (const shape of control.querySelectorAll<SVGElement>(shapes)) {
+    if (shape.closest('defs, clipPath, mask')) continue;
+    const { fill, stroke } = getComputedStyle(shape);
+    for (const paint of [fill, stroke]) {
+      if (paint && paint !== 'none' && !paint.startsWith('url(')) return paint;
+    }
+  }
+  return null;
 }
 
 /**
@@ -149,8 +225,10 @@ function cornerFollowsControls(selectors: SiteSelectors): void {
   if (!idle || document.getElementById(FADE_STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = FADE_STYLE_ID;
+  // Important, because the button sets its own opacity and pointer events
+  // inline, and an inline style outranks any ordinary rule.
   style.textContent =
-    `.${BTN_CLASS} { transition: opacity 200ms ease; }` +
-    `${selectors.player}.${idle} .${BTN_CLASS} { opacity: 0; pointer-events: none; }`;
+    `.${SUBS_BUTTON_CLASS} { transition: opacity 200ms ease; }` +
+    `${selectors.player}.${idle} .${SUBS_BUTTON_CLASS} { opacity: 0 !important; pointer-events: none !important; }`;
   document.head.appendChild(style);
 }

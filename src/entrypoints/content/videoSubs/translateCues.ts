@@ -54,6 +54,12 @@ export interface CueTranslatorDeps {
 export interface CueTranslator {
   /** Load the track. Nothing is translated until the first pump(). */
   start: (cues: Cue[]) => void;
+  /**
+   * The track has changed while playing — a live stream's captions grow as it
+   * goes. New lines join the queue and lines no longer in the track leave it;
+   * a line already translated, or on its way, is not asked for again.
+   */
+  update: (cues: Cue[]) => void;
   /** Fill the window around the current playhead. Safe to call often. */
   pump: () => void;
   get: (cueId: number) => string | undefined;
@@ -72,6 +78,10 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
   const remaining = new Map<number, Cue>();
   const attempts = new Map<number, number>();
   const failed = new Set<number>();
+  /** The lines in the track as last given, so a retry does not revive one that left it. */
+  const known = new Set<number>();
+  /** Lines taken by a worker and not yet answered. */
+  const claimed = new Set<number>();
   const inFlightIds = new Set<string>();
   let reported = false;
   let epoch = 0;
@@ -119,7 +129,10 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
       batch.push(c);
       chars += c.text.length;
     }
-    batch.forEach((c) => remaining.delete(c.id)); // claim
+    for (const c of batch) {
+      remaining.delete(c.id);
+      claimed.add(c.id);
+    }
     return batch;
   }
 
@@ -159,8 +172,8 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
           for (const cue of batch) {
             const tries = (attempts.get(cue.id) ?? 0) + 1;
             attempts.set(cue.id, tries);
-            if (tries < MAX_ATTEMPTS) remaining.set(cue.id, cue);
-            else { failed.add(cue.id); gaveUp = true; }
+            if (tries >= MAX_ATTEMPTS) { failed.add(cue.id); gaveUp = true; }
+            else if (known.has(cue.id)) remaining.set(cue.id, cue);
           }
           // Once lines are given up on, not on the first refusal: a single
           // dropped request is retried without anyone needing to hear of it.
@@ -175,6 +188,7 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
           return;
         } finally {
           inFlightIds.delete(requestId);
+          for (const c of batch) claimed.delete(c.id);
         }
       }
     } finally {
@@ -184,7 +198,19 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
 
   function start(cues: Cue[]): void {
     remaining.clear();
-    for (const cue of cues) remaining.set(cue.id, cue);
+    update(cues);
+  }
+
+  function update(cues: Cue[]): void {
+    known.clear();
+    for (const cue of cues) {
+      known.add(cue.id);
+      if (map.has(cue.id) || failed.has(cue.id) || claimed.has(cue.id)) continue;
+      remaining.set(cue.id, cue);
+    }
+    for (const id of remaining.keys()) {
+      if (!known.has(id)) remaining.delete(id);
+    }
   }
 
   function pump(): void {
@@ -205,9 +231,11 @@ export function createCueTranslator(deps: CueTranslatorDeps): CueTranslator {
     remaining.clear();
     attempts.clear();
     failed.clear();
+    known.clear();
+    claimed.clear();
     map.clear();
     reported = false;
   }
 
-  return { start, pump, get: (id) => map.get(id), isFailed: (id) => failed.has(id), teardown };
+  return { start, update, pump, get: (id) => map.get(id), isFailed: (id) => failed.has(id), teardown };
 }

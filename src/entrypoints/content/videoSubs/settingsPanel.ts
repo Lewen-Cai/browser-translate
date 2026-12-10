@@ -12,6 +12,7 @@ import {
   type SubtitleTextStyle,
   type SubtitleTranslationPosition,
 } from '~/core/subtitles/style';
+import { SUBS_BUTTON_CLASS } from './button';
 import {
   CHECK_ICON,
   CHEVRON_LEFT_ICON,
@@ -473,7 +474,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     if (e.composedPath().includes(el)) return;
     // The control-bar button owns opening and closing; letting this fire too
     // would close and reopen the panel in the same press.
-    if (e.composedPath().some((n) => n instanceof Element && n.closest?.('.bt-yt-subs-button'))) {
+    if (e.composedPath().some((n) => n instanceof Element && n.classList.contains(SUBS_BUTTON_CLASS))) {
       return;
     }
     setOpen(false);

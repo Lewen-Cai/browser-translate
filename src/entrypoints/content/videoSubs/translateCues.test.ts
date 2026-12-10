@@ -258,3 +258,58 @@ describe('createCueTranslator', () => {
     expect(onTranslateError).not.toHaveBeenCalled();
   });
 });
+
+describe('a track that changes while playing', () => {
+  it('translates the lines that arrive later', async () => {
+    const { translator } = setup();
+    translator.start(makeCues(2));
+    translator.pump();
+    await settle();
+    translator.update(makeCues(4));
+    translator.pump();
+    await settle();
+    expect(translator.get(3)).toBe('译:line3');
+  });
+
+  it('does not ask again for a line it already has', async () => {
+    const { translator, translateBatchFn } = setup();
+    translator.start(makeCues(3));
+    translator.pump();
+    await settle();
+    translator.update(makeCues(3));
+    translator.pump();
+    await settle();
+    const asked = translateBatchFn.mock.calls.flatMap(([req]) => req.segments);
+    expect(asked.filter((s) => s === 'line1')).toHaveLength(1);
+  });
+
+  it('does not ask twice for a line whose answer is still on its way', async () => {
+    let answer: () => void = () => {};
+    const translateBatchFn = vi.fn((req: { segments: string[] }) => new Promise<string[]>((r) => {
+      answer = () => r(req.segments.map((s) => `译:${s}`));
+    }));
+    const { translator } = setup({ translateBatchFn, concurrency: 1 });
+    translator.start(makeCues(2));
+    translator.pump();
+    translator.update(makeCues(2));
+    answer();
+    await settle();
+    translator.pump();
+    await settle();
+    expect(translateBatchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a queued line the track no longer has', async () => {
+    // A line the recogniser rewrote comes back under a new id; the old draft
+    // is not worth paying for.
+    const { translator, translateBatchFn } = setup();
+    const cues = makeCues(3);
+    translator.start(cues);
+    translator.update([cues[0]!, { ...cues[1]!, id: 99, text: 'line1 revised' }, cues[2]!]);
+    translator.pump();
+    await settle();
+    const asked = translateBatchFn.mock.calls.flatMap(([req]) => req.segments);
+    expect(asked).toContain('line1 revised');
+    expect(asked).not.toContain('line1');
+  });
+});
