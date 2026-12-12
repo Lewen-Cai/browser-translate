@@ -72,6 +72,8 @@ export interface SettingsPanel {
   close: () => void;
   /** Redraw an open panel, after something it shows has changed. */
   refresh: () => void;
+  /** Show translation as on or off; it also stops by itself, on an error. */
+  setActive: (on: boolean) => void;
   /** Lift the panel clear of the control bar, in player pixels. */
   setBottomOffset: (px: number) => void;
   destroy: () => void;
@@ -248,11 +250,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     toggleSwitch.setAttribute('role', 'switch');
     toggleSwitch.setAttribute('aria-label', s.subtitlesToggle);
     toggleSwitch.setAttribute('aria-checked', String(deps.isActive()));
-    const flip = () => {
-      const next = !deps.isActive();
-      deps.onActiveChange(next);
-      toggleSwitch.setAttribute('aria-checked', String(next));
-    };
+    const flip = () => deps.onActiveChange(!deps.isActive());
     toggleSwitch.addEventListener('click', flip);
     toggle.addEventListener('click', (e) => { if (e.target !== toggleSwitch) flip(); });
     toggle.append(toggleLabel, toggleSwitch);
@@ -497,6 +495,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     // Only the views that show sources: rebuilding the style page would take
     // the field being edited out from under the reader.
     refresh: () => { if (open && view !== 'style') render(); },
+    setActive: (on) => { body.querySelector('.switch')?.setAttribute('aria-checked', String(on)); },
     setBottomOffset: (px) => { el.style.bottom = `${Math.round(px)}px`; },
     destroy: () => {
       document.removeEventListener('pointerdown', onDocumentPointerDown, true);

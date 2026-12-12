@@ -25,9 +25,8 @@ const FONT_RATIO = 0.035;
 const MIN_FONT_PX = 13;
 const MAX_FONT_PX = 44;
 
-/** Gap between the panel and the control bar / the bottom of the picture. */
-const PANEL_GAP_OVER_CONTROLS = 18;
-const PANEL_GAP_BARE = 22;
+/** Gap between the panel and the control bar. */
+const PANEL_GAP = 18;
 
 export interface SubtitleLines {
   /**
@@ -424,9 +423,9 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     const fontSize = `${Math.round(size)}px`;
     if (windowEl.style.fontSize !== fontSize) windowEl.style.fontSize = fontSize;
 
-    const offset = controlsVisible(target)
-      ? controlsHeightPx(target) + PANEL_GAP_OVER_CONTROLS
-      : PANEL_GAP_BARE;
+    // Clear of the control bar even while it is hidden: following it would move
+    // the menu from under the pointer, and the press would land on another item.
+    const offset = controlsHeightPx(target) + PANEL_GAP;
     if (offset !== appliedPanelOffset) {
       appliedPanelOffset = offset;
       panel.setBottomOffset(offset);
@@ -508,6 +507,7 @@ export function createSubtitlesUi(deps: SubtitlesUiDeps): SubtitlesUi {
     if (on) hideNativeCaptions();
     else showNativeCaptions();
     refresh();
+    panel?.setActive(on);
   }
 
   function showNotice(text: string | null, durationMs?: number): void {

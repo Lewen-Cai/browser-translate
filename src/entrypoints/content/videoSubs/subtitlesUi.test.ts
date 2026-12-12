@@ -450,6 +450,19 @@ describe('settings panel', () => {
     expect(panel()?.dataset.open).toBe('false');
   });
 
+  it('keeps the menu still when the player hides its controls', () => {
+    const bar = document.createElement('div');
+    bar.className = 'ytp-chrome-bottom';
+    bar.getBoundingClientRect = () => ({ height: 50 }) as DOMRect;
+    player().appendChild(bar);
+    const { ui } = setup(null, { active: false });
+    ui.togglePanel();
+    expect(panel()!.style.bottom).toBe('68px');
+    player().classList.add('ytp-autohide');
+    ui.refresh();
+    expect(panel()!.style.bottom).toBe('68px');
+  });
+
   it('turns translation on and off from the switch in the menu', () => {
     const { ui, onActiveChange } = setup(null, { active: false });
     ui.togglePanel();

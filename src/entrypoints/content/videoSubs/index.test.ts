@@ -452,6 +452,23 @@ describe('createVideoSubTranslator', () => {
     t.teardown();
   });
 
+  it('shows the switch as off again once translation has stopped itself', async () => {
+    vi.mocked(requestCaptionTracks).mockResolvedValue({ ...asrOnly, isLive: true } as never);
+    const t = make();
+    await t.attachButton();
+    openMenu();
+    await flush(); // the source list arrives and redraws the menu
+    subsSwitch().click();
+    expect(subsSwitch().getAttribute('aria-checked')).toBe('true');
+    await flush();
+    expect(notice()).toBe('lv');
+    expect(t.isOn()).toBe(false);
+    // Left on, the next press would start translation again: it could never
+    // be switched off.
+    expect(subsSwitch().getAttribute('aria-checked')).toBe('false');
+    t.teardown();
+  });
+
   it('says YouTube did not answer when the transcript never came', async () => {
     vi.mocked(fetchTranscript).mockRejectedValueOnce(new TranscriptTimeoutError());
     const t = make();
