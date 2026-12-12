@@ -106,6 +106,10 @@ export default defineConfig({
       },
     ],
     ...(browser === 'firefox' && {
+      // Firefox's default policy adds `upgrade-insecure-requests`, which turns a
+      // self-hosted model's http:// address into an https:// one nothing
+      // answers. Spelling the policy out leaves that off, as in Chrome.
+      content_security_policy: { extension_pages: "script-src 'self'; object-src 'self'" },
       browser_specific_settings: {
         gecko: {
           id: GECKO_ID,

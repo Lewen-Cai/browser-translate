@@ -43,9 +43,9 @@ export function App() {
         if (tab.url) {
           try {
             const host = new URL(tab.url).hostname;
-            // Only a web favicon: a data: or chrome: one is not worth the risk
-            // of a broken image, and the globe is a fine stand-in.
-            const icon = tab.favIconUrl && /^https?:/i.test(tab.favIconUrl) ? tab.favIconUrl : undefined;
+            // Chrome gives the icon's web address, Firefox the picture itself as
+            // a data: URL. Browser-internal addresses would not load here.
+            const icon = tab.favIconUrl && /^(https?:|data:image\/)/i.test(tab.favIconUrl) ? tab.favIconUrl : undefined;
             if (host) setSite({ host, icon });
           } catch { /* a URL we cannot parse just goes unnamed */ }
         }

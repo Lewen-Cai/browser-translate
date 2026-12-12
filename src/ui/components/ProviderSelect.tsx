@@ -63,17 +63,23 @@ export function ProviderSelect({ label, value, options, onChange, disabled = fal
     setOpen(false);
     if (focus) trigger.current?.focus();
   }
-  useLayoutEffect(() => {
-    if (!open || !trigger.current) return;
+  function measure() {
+    if (!trigger.current) return;
     const rect = trigger.current.getBoundingClientRect();
     const below = window.innerHeight - rect.bottom - 12;
     const above = rect.top - 12;
     const flip = below < 180 && above > below;
     const maxHeight = Math.max(80, Math.min(260, flip ? above : below));
     const width = Math.min(Math.max(rect.width, 240), window.innerWidth - 16);
-    setPosition({ left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
+    const next = { left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
       top: flip ? rect.top - 6 : rect.bottom + 6, width, maxHeight,
-      transform: flip ? 'translateY(-100%)' : 'none' });
+      transform: flip ? 'translateY(-100%)' : 'none' };
+    // Keep the same object when nothing moved, so the list is not scrolled back.
+    setPosition((now) => (Object.keys(next) as (keyof typeof next)[]).every((k) => now[k] === next[k]) ? now : next);
+  }
+  useLayoutEffect(() => {
+    if (!open) return;
+    measure();
     list.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
   }, [open]);
   useLayoutEffect(() => {
@@ -85,14 +91,15 @@ export function ProviderSelect({ label, value, options, onChange, disabled = fal
     if (!open) return;
     const outside = (e: Event) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
     const onScroll = (e: Event) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
-    const resize = () => setOpen(false);
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', resize);
+    // Firefox resizes its toolbar popup whenever the content changes, opening
+    // this list included: closing here would shut it the moment it appears.
+    window.addEventListener('resize', measure);
     return () => {
       document.removeEventListener('pointerdown', outside, true);
       window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', measure);
     };
   }, [open]);
 

@@ -31,4 +31,17 @@ describe('ProviderSelect', () => {
     expect(list.style.width).toMatch(/px$/);
     expect(list.style.maxHeight).toMatch(/px$/);
   });
+
+  it('stays open when the window resizes, as a Firefox popup does on every change', () => {
+    const onChange = vi.fn();
+    render(<ProviderSelect inline label="Selection" value="google" onChange={onChange}
+      options={[{ value: 'google', label: 'Google', iconId: 'google' }, { value: 'microsoft', label: 'Microsoft', iconId: 'microsoft' }]} />);
+    const trigger = screen.getByRole('button', { name: 'Selection Google' });
+    fireEvent.click(trigger);
+    trigger.getBoundingClientRect = () => ({ left: 10, right: 310, top: 100, bottom: 140, width: 300, height: 40 }) as DOMRect;
+    fireEvent(window, new Event('resize'));
+    expect(screen.getByRole('listbox').style.top).toBe('146px');
+    fireEvent.click(screen.getByRole('option', { name: 'Microsoft' }));
+    expect(onChange).toHaveBeenCalledWith('microsoft');
+  });
 });

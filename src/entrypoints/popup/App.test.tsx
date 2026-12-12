@@ -57,6 +57,17 @@ describe('popup layout (v0.2.3)', () => {
     await screen.findByText('Showing both languages');
   });
 
+  it.each([
+    ['a web address', 'https://news.example.org/f.ico', true],
+    ['the picture itself, as Firefox gives it', 'data:image/svg+xml;base64,PHN2Zy8+', true],
+    ['a browser-internal address', 'chrome://branding/content/icon32.png', false],
+  ])('site icon from %s', async (_name, favIconUrl, shown) => {
+    query.mockResolvedValue([{ id: 1, url: 'https://news.example.org/a', favIconUrl }]);
+    const { container } = render(<App />);
+    await screen.findByText('news.example.org');
+    expect(container.querySelector('section img')?.getAttribute('src')).toBe(shown ? favIconUrl : undefined);
+  });
+
   it('shows the shortcuts in hotkey mode only, and no free-service statement', async () => {
     const first = render(<App />);
     await screen.findByText('Showing the original page');
