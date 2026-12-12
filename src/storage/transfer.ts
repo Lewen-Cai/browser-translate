@@ -226,10 +226,16 @@ export function defaultChoices(comparisons: ProviderComparison[]): MergeChoices 
 
 /**
  * The interface language is the reader's, not the file's: it stays as it is
- * whatever is imported.
+ * whatever is imported. Update checks switched off, here or in the file, are
+ * off afterwards: the choice travels with an export, and a file from before the
+ * setting, which reads as on, does not undo it.
  */
 function importedSettings(current: AppData, incoming: AppData): GlobalSettings {
-  return { ...incoming.settings, uiLanguage: current.settings.uiLanguage };
+  return {
+    ...incoming.settings,
+    uiLanguage: current.settings.uiLanguage,
+    checkUpdates: current.settings.checkUpdates && incoming.settings.checkUpdates,
+  };
 }
 
 /** The current data with the chosen parts of the file brought in. */

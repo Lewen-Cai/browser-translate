@@ -74,6 +74,7 @@ export const it: Record<StringKey, string> = {
   cardWidth: 'Larghezza scheda',
   cardHeight: 'Altezza scheda',
   checkForUpdate: 'Cerca aggiornamenti',
+  autoCheckUpdates: 'Cerca aggiornamenti automaticamente',
   checkingForUpdate: 'Ricerca in corso…',
   updateUpToDate: 'Questa è la versione più recente.',
   updateCheckFailed: 'Verifica non riuscita:',

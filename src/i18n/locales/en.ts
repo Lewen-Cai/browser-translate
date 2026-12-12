@@ -78,6 +78,7 @@ export const en = {
   cardWidth: 'Card width',
   cardHeight: 'Card height',
   checkForUpdate: 'Check for updates',
+  autoCheckUpdates: 'Check for updates automatically',
   checkingForUpdate: 'Checking…',
   updateUpToDate: 'This is the newest release.',
   updateCheckFailed: 'Could not check:',

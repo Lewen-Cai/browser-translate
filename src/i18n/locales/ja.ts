@@ -77,6 +77,7 @@ export const ja: Record<StringKey, string> = {
   cardWidth: 'カードの幅',
   cardHeight: 'カードの高さ',
   checkForUpdate: '更新を確認',
+  autoCheckUpdates: '更新を自動で確認',
   checkingForUpdate: '確認中…',
   updateUpToDate: '最新のリリースです。',
   updateCheckFailed: '確認できませんでした：',

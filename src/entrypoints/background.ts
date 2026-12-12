@@ -588,12 +588,11 @@ async function withRetry<T>(fn: () => Promise<T>, max = 2): Promise<T> {
 /**
  * Ask GitHub what the newest release is, and remember the answer.
  *
- * Only ever because somebody pressed the button. Chrome cannot update this
- * extension for us — self-hosting installs only under enterprise policy on
- * Windows and macOS, and an unpacked extension is never updated at all — so
- * saying that a release exists is the whole of what can be done here, and doing
- * that unasked would be an outbound request buying nothing the reader could not
- * have had by asking.
+ * Only from the settings page: when it opens, or when its button is pressed.
+ * Chrome cannot update this extension for us — self-hosting installs only under
+ * enterprise policy on Windows and macOS, and an unpacked extension is never
+ * updated at all — so saying that a release exists is the whole of what can be
+ * done here.
  */
 async function handleUpdateCheck(requestId: string, client: StorageClient): Promise<void> {
   // The asker may have closed the page while we were waiting on the network,

@@ -3,6 +3,7 @@ import { HotkeyInput } from '~/ui/components/HotkeyInput';
 import { Select } from '~/ui/components/Select';
 import { SectionHeader } from '~/ui/components/SectionHeader';
 import { SegmentedControl } from '~/ui/components/SegmentedControl';
+import { Switch } from '~/ui/components/Switch';
 import { Shortcut } from '~/ui/components/Keycap';
 import { Languages, Settings } from '~/ui/icons';
 import { CARD_HEIGHT_CHOICES, CARD_WIDTH_CHOICES, normalizeCardSize, type CardSize } from '~/core/card/size';
@@ -44,6 +45,8 @@ export function GeneralPage() {
               { value: 'auto', label: t('themeAuto') }]}
             onChange={(theme) => update({ theme })} />
         </div>
+        <Switch checked={settings.checkUpdates} onChange={(checkUpdates) => update({ checkUpdates })}
+          label={t('autoCheckUpdates')} />
       </section>
 
       <section class="ap-settings-panel">

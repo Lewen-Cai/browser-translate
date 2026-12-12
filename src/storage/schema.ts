@@ -99,6 +99,8 @@ export interface GlobalSettings {
   fullPageHotkey: string;
   cacheEnabled: boolean;
   cacheTTLDays: number;
+  /** Ask for a newer release whenever the settings page opens. */
+  checkUpdates: boolean;
   /**
    * How big the selection card is. Fixed so an arriving answer moves nothing,
    * and settable because how much room that answer deserves depends on the
@@ -114,9 +116,8 @@ export interface GlobalSettings {
 }
 
 /**
- * What the last update check found — written only when somebody presses the
- * button, and read when the settings page opens so the answer survives closing
- * it. Deliberately outside `AppData`: this is something we observed, not
+ * What the last update check found, read when the settings page opens so the
+ * answer survives closing it. Deliberately outside `AppData`: this is something we observed, not
  * something the user set, and `app:data` is watched by every content script, so
  * writing a check result there would rebuild the selection watchers on every
  * tab and close any card that happened to be open.

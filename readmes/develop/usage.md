@@ -81,10 +81,10 @@ Store up to **20 custom templates**, each with up to **12,000 characters** of in
 
 ## The settings pages
 
-- **General** — interface language, light/dark mode, card size (with a live preview) and trigger mode with its shortcuts.
+- **General** — interface language, light/dark mode, whether opening the settings checks for updates, card size (with a live preview) and trigger mode with its shortcuts.
 - **Translation** — target language, translation engines and the base prompt.
 - **Providers** — credentials and models.
 - **Subtitles** — the appearance of on-video subtitles.
-- **Data** — cache lifetime and settings export/import. Exports exclude the cache, and exclude API keys unless explicitly requested. An export records the extension version that wrote it; a file from a newer version than the one installed is refused. Importing shows what the file holds before anything changes: **Merge** adds the providers the file has and the current settings lack, lets you choose between the two for a provider set up on both sides, and can bring the other settings along; **Replace all** puts the file in place of everything, to restore a backup. Either way the interface language stays as it is, and an API key the file lacks for the same server is kept.
+- **Data** — cache lifetime and settings export/import. Exports exclude the cache, and exclude API keys unless explicitly requested. An export records the extension version that wrote it; a file from a newer version than the one installed is refused. Importing shows what the file holds before anything changes: **Merge** adds the providers the file has and the current settings lack, lets you choose between the two for a provider set up on both sides, and can bring the other settings along; **Replace all** puts the file in place of everything, to restore a backup. Automatic update checks that are off, in the file or in the current settings, stay off. Either way the interface language stays as it is, and an API key the file lacks for the same server is kept.
 
 The popup holds the **Translate full page** switch for the current site, the target language and the engine choices. Trigger mode and shortcuts are settings-only.

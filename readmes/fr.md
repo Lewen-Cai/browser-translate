@@ -68,7 +68,7 @@ Téléchargez le dernier `…-edge.zip` (la même version que le paquet Chrome) 
 
 Firefox 140 ou version ultérieure. Téléchargez le dernier `…-firefox.xpi` — signé par Mozilla —, ouvrez-le dans Firefox et confirmez.
 
-**Mise à jour :** la page des paramètres comporte un bouton **Rechercher les mises à jour** qui trouve le paquet adapté à votre navigateur. Sous Chrome et Edge, décompressez la nouvelle version par-dessus l’ancien dossier et cliquez sur **Recharger** dans la page des extensions ; sous Firefox, ouvrez le nouveau `.xpi`. Dans les deux cas, vos paramètres sont conservés.
+**Mise à jour :** la page des paramètres comporte un bouton **Rechercher les mises à jour** qui trouve le paquet adapté à votre navigateur. À son ouverture, la page interroge aussi GitHub d’elle-même et ne vous prévient que si une nouvelle version existe ; vous pouvez désactiver cela dans les paramètres. Sous Chrome et Edge, décompressez la nouvelle version par-dessus l’ancien dossier et cliquez sur **Recharger** dans la page des extensions ; sous Firefox, ouvrez le nouveau `.xpi`. Dans les deux cas, vos paramètres sont conservés.
 
 <a id="quick-start"></a>
 ## Démarrage rapide

@@ -74,6 +74,7 @@ export const ptBR: Record<StringKey, string> = {
   cardWidth: 'Largura do cartão',
   cardHeight: 'Altura do cartão',
   checkForUpdate: 'Verificar atualizações',
+  autoCheckUpdates: 'Verificar atualizações automaticamente',
   checkingForUpdate: 'Verificando…',
   updateUpToDate: 'Esta é a versão mais recente.',
   updateCheckFailed: 'Não foi possível verificar:',

@@ -46,6 +46,7 @@ export function createDefaultAppData(): AppData {
       fullPageHotkey: 'Alt+A',
       cacheEnabled: true,
       cacheTTLDays: 7,
+      checkUpdates: true,
       cardSize: DEFAULT_CARD_SIZE,
       subtitlePosition: DEFAULT_SUBTITLE_POSITION,
       subtitleStyle: DEFAULT_SUBTITLE_STYLE,

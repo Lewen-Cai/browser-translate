@@ -76,7 +76,7 @@ Download the latest `…-edge.zip` (the same build as the Chrome package) and un
 
 Firefox 140 or later. Download the latest `…-firefox.xpi` — signed by Mozilla — open it in Firefox and confirm.
 
-**Updating:** the settings page has a **Check for updates** button that finds the package for your browser. On Chrome and Edge, unzip the new version over the old folder and press **Reload** on the extensions page; on Firefox, open the new `.xpi`. Your settings are kept either way.
+**Updating:** the settings page has a **Check for updates** button that finds the package for your browser. Opening the page also asks GitHub on its own, and tells you only when there is a new version; you can switch that off under **General**. On Chrome and Edge, unzip the new version over the old folder and press **Reload** on the extensions page; on Firefox, open the new `.xpi`. Your settings are kept either way.
 
 <a id="quick-start"></a>
 ## Quick start

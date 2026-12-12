@@ -68,7 +68,7 @@ En son `…-edge.zip` dosyasını (Chrome paketiyle aynı derleme) indirip sakla
 
 Firefox 140 veya üzeri gerekir. Mozilla tarafından imzalanmış en son `…-firefox.xpi` dosyasını indirin, Firefox'ta açın ve onaylayın.
 
-**Güncelleme:** ayarlar sayfasındaki **Güncellemeleri denetle** düğmesi tarayıcınıza uygun paketi bulur. Chrome ve Edge'de yeni sürümü eski klasörün üzerine açın ve uzantılar sayfasında **Yeniden yükle**'ye basın; Firefox'ta yeni `.xpi` dosyasını açın. Her iki durumda da ayarlarınız korunur.
+**Güncelleme:** ayarlar sayfasındaki **Güncellemeleri denetle** düğmesi tarayıcınıza uygun paketi bulur. Sayfa açıldığında GitHub'ı kendiliğinden de denetler ve yalnızca yeni bir sürüm varsa haber verir; bunu ayarlardan kapatabilirsiniz. Chrome ve Edge'de yeni sürümü eski klasörün üzerine açın ve uzantılar sayfasında **Yeniden yükle**'ye basın; Firefox'ta yeni `.xpi` dosyasını açın. Her iki durumda da ayarlarınız korunur.
 
 <a id="quick-start"></a>
 ## Hızlı başlangıç

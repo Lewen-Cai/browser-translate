@@ -77,6 +77,7 @@ export const fr: Record<StringKey, string> = {
   cardWidth: 'Largeur de la carte',
   cardHeight: 'Hauteur de la carte',
   checkForUpdate: 'Rechercher les mises à jour',
+  autoCheckUpdates: 'Rechercher les mises à jour automatiquement',
   checkingForUpdate: 'Vérification…',
   updateUpToDate: "C'est la version la plus récente.",
   updateCheckFailed: 'Vérification impossible :',

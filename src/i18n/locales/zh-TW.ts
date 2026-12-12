@@ -77,6 +77,7 @@ export const zhTW: Record<StringKey, string> = {
   cardWidth: '卡片寬度',
   cardHeight: '卡片高度',
   checkForUpdate: '檢查更新',
+  autoCheckUpdates: '自動檢查更新',
   checkingForUpdate: '檢查中……',
   updateUpToDate: '目前已是最新版本。',
   updateCheckFailed: '檢查失敗：',

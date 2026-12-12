@@ -77,6 +77,7 @@ export const zhCN: Record<StringKey, string> = {
   cardWidth: '卡片宽度',
   cardHeight: '卡片高度',
   checkForUpdate: '检查更新',
+  autoCheckUpdates: '自动检查更新',
   checkingForUpdate: '检查中……',
   updateUpToDate: '当前已是最新版本。',
   updateCheckFailed: '检查失败：',

@@ -68,7 +68,7 @@ Unduh `…-edge.zip` terbaru (build yang sama dengan paket Chrome) dan ekstrak k
 
 Memerlukan Firefox 140 atau lebih baru. Unduh `…-firefox.xpi` terbaru — sudah ditandatangani Mozilla — buka di Firefox, lalu konfirmasi.
 
-**Pembaruan:** halaman pengaturan memiliki tombol **Periksa pembaruan** yang menemukan paket untuk browser Anda. Di Chrome dan Edge, ekstrak versi baru di atas folder lama lalu tekan **Muat ulang** di halaman ekstensi; di Firefox, buka `.xpi` yang baru. Pengaturan Anda tetap tersimpan.
+**Pembaruan:** halaman pengaturan memiliki tombol **Periksa pembaruan** yang menemukan paket untuk browser Anda. Saat dibuka, halaman ini juga memeriksa GitHub secara otomatis dan hanya memberi tahu jika ada versi baru; ini bisa dimatikan di pengaturan. Di Chrome dan Edge, ekstrak versi baru di atas folder lama lalu tekan **Muat ulang** di halaman ekstensi; di Firefox, buka `.xpi` yang baru. Pengaturan Anda tetap tersimpan.
 
 <a id="quick-start"></a>
 ## Mulai cepat

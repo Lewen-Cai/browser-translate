@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '~/ui/components/Button';
 import { checkForUpdate } from '~/messaging/client';
 import { RELEASES_PAGE } from '~/core/update/github';
 import { isUpdateAvailable } from '~/core/update/version';
 import { StorageClient } from '~/storage/client';
+import { useAppStore } from '~/storage/store';
 import { cn } from '~/lib/cn';
 import { Download } from '~/ui/icons';
 import { useT } from '~/i18n';
@@ -12,6 +13,10 @@ export type UpdateOutcome =
   | { kind: 'available'; tag: string; url: string; downloadUrl: string | null }
   | { kind: 'current' }
   | { kind: 'error'; message: string };
+
+function available(result: { latestTag: string; releaseUrl: string; downloadUrl: string | null }): UpdateOutcome {
+  return { kind: 'available', tag: result.latestTag, url: result.releaseUrl, downloadUrl: result.downloadUrl };
+}
 
 /**
  * The state behind the version control and the notice it produces.
@@ -22,37 +27,47 @@ export type UpdateOutcome =
  * instructions have the width of the page. One hook keeps them one feature —
  * the notice cannot disagree with the button that produced it.
  *
- * Only when asked. Chrome cannot update an extension it did not install, so a
- * check ends at a file and an instruction — and a check that ran on its own
- * would buy nothing that pressing the button does not, at the cost of being the
- * one request this extension makes unbidden.
+ * Opening the page checks too, unless switched off, and speaks up only about a newer release: "you
+ * are up to date" and "could not check" answer a question, and on opening the
+ * page nobody asked one. Pressing the button always gets an answer.
  */
 export function useUpdateCheck() {
   const version = chrome.runtime.getManifest().version;
   const [checking, setChecking] = useState(false);
   const [outcome, setOutcome] = useState<UpdateOutcome | null>(null);
+  const loaded = useAppStore((s) => s.loaded);
+  const asked = useRef(false); // the button was pressed: its answer is the one to show
 
-  // What the last check found, so the page does not read as though nothing has
-  // ever been checked. Runs once, deliberately: a later check replaces this
-  // through `outcome` directly.
+  // What the last check found, at once and without the network, then a quiet
+  // check of its own. Once per opening, as the setting stood at that moment:
+  // nothing goes out before the settings are read.
   useEffect(() => {
+    if (!loaded) return;
     let live = true;
-    void new StorageClient().loadUpdateState().then((state) => {
-      if (!live || !state.latestTag) return;
-      if (!isUpdateAvailable(state.latestTag, version)) return;
-      setOutcome({
-        kind: 'available',
-        tag: state.latestTag,
-        url: state.releaseUrl || RELEASES_PAGE,
-        downloadUrl: state.downloadUrl,
-      });
-    });
+    void (async () => {
+      const state = await new StorageClient().loadUpdateState();
+      if (!live || asked.current) return;
+      if (state.latestTag && isUpdateAvailable(state.latestTag, version)) {
+        setOutcome({
+          kind: 'available',
+          tag: state.latestTag,
+          url: state.releaseUrl || RELEASES_PAGE,
+          downloadUrl: state.downloadUrl,
+        });
+      }
+      if (!useAppStore.getState().data.settings.checkUpdates) return;
+      const result = await checkForUpdate();
+      // A failed check says nothing, and leaves what the last one found.
+      if (!live || asked.current || result.type === 'update:error') return;
+      setOutcome(result.updateAvailable ? available(result) : null);
+    })();
     return () => {
       live = false;
     };
-  }, [version]);
+  }, [version, loaded]);
 
   async function check() {
+    asked.current = true;
     setChecking(true);
     setOutcome(null);
     const result = await checkForUpdate();
@@ -60,12 +75,7 @@ export function useUpdateCheck() {
     if (result.type === 'update:error') {
       setOutcome({ kind: 'error', message: result.message });
     } else if (result.updateAvailable) {
-      setOutcome({
-        kind: 'available',
-        tag: result.latestTag,
-        url: result.releaseUrl,
-        downloadUrl: result.downloadUrl,
-      });
+      setOutcome(available(result));
     } else {
       setOutcome({ kind: 'current' });
     }

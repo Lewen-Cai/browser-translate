@@ -12,8 +12,8 @@ import { parseVersion } from './version';
  *
  * The endpoint answers `Access-Control-Allow-Origin: *`, so this needs no host
  * permission — the same reason most model endpoints need none. Unauthenticated
- * callers get sixty requests an hour per address, which a check the user asks
- * for, or one per browser launch, does not come close to.
+ * callers get sixty requests an hour per address, which a check each time the
+ * settings page opens does not come close to.
  */
 
 const REPO = 'Lewen-Cai/browser-translate';

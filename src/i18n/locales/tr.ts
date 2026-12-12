@@ -74,6 +74,7 @@ export const tr: Record<StringKey, string> = {
   cardWidth: 'Kart genişliği',
   cardHeight: 'Kart yüksekliği',
   checkForUpdate: 'Güncellemeleri denetle',
+  autoCheckUpdates: 'Güncellemeleri otomatik denetle',
   checkingForUpdate: 'Denetleniyor…',
   updateUpToDate: 'En yeni sürümü kullanıyorsunuz.',
   updateCheckFailed: 'Denetlenemedi:',

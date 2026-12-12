@@ -70,7 +70,7 @@ Scarica l’ultimo `…-edge.zip` (la stessa build del pacchetto Chrome) ed estr
 
 Firefox 140 o successivo. Scarica l’ultimo `…-firefox.xpi` — firmato da Mozilla —, aprilo in Firefox e conferma.
 
-**Aggiornamenti:** nella pagina delle impostazioni il pulsante **Cerca aggiornamenti** trova il pacchetto per il tuo browser. Su Chrome ed Edge estrai la nuova versione sopra la vecchia cartella e premi **Ricarica** nella pagina delle estensioni; su Firefox apri il nuovo `.xpi`. In entrambi i casi le impostazioni vengono conservate.
+**Aggiornamenti:** nella pagina delle impostazioni il pulsante **Cerca aggiornamenti** trova il pacchetto per il tuo browser. All’apertura la pagina interroga anche GitHub da sola e ti avvisa solo se c’è una nuova versione; puoi disattivarlo nelle impostazioni. Su Chrome ed Edge estrai la nuova versione sopra la vecchia cartella e premi **Ricarica** nella pagina delle estensioni; su Firefox apri il nuovo `.xpi`. In entrambi i casi le impostazioni vengono conservate.
 
 <a id="quick-start"></a>
 ## Per iniziare

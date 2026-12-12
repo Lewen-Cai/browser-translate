@@ -68,7 +68,7 @@ Tải `…-edge.zip` mới nhất (cùng bản dựng với gói Chrome) và gi�
 
 Cần Firefox 140 trở lên. Tải `…-firefox.xpi` mới nhất — đã được Mozilla ký — mở bằng Firefox và xác nhận.
 
-**Cập nhật:** trang cài đặt có nút **Kiểm tra cập nhật** để tìm gói phù hợp với trình duyệt của bạn. Trên Chrome và Edge, giải nén bản mới đè lên thư mục cũ rồi nhấn **Tải lại** trên trang tiện ích; trên Firefox, mở tệp `.xpi` mới. Cách nào thì cài đặt của bạn cũng được giữ nguyên.
+**Cập nhật:** trang cài đặt có nút **Kiểm tra cập nhật** để tìm gói phù hợp với trình duyệt của bạn. Khi mở, trang cũng tự hỏi GitHub và chỉ báo khi có phiên bản mới; bạn có thể tắt việc này trong cài đặt. Trên Chrome và Edge, giải nén bản mới đè lên thư mục cũ rồi nhấn **Tải lại** trên trang tiện ích; trên Firefox, mở tệp `.xpi` mới. Cách nào thì cài đặt của bạn cũng được giữ nguyên.
 
 <a id="quick-start"></a>
 ## Bắt đầu nhanh

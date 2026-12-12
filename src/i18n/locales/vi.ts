@@ -74,6 +74,7 @@ export const vi: Record<StringKey, string> = {
   cardWidth: 'Chiều rộng thẻ',
   cardHeight: 'Chiều cao thẻ',
   checkForUpdate: 'Kiểm tra cập nhật',
+  autoCheckUpdates: 'Tự động kiểm tra cập nhật',
   checkingForUpdate: 'Đang kiểm tra…',
   updateUpToDate: 'Đây là phiên bản mới nhất.',
   updateCheckFailed: 'Không kiểm tra được:',

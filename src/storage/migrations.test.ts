@@ -259,6 +259,14 @@ describe('settings integrity repair', () => {
     expect(migrateAppData(data).settings.fullPageHotkey).toBe('Alt+A');
   });
 
+  it('checks for updates unless that was switched off', () => {
+    const data = createDefaultAppData();
+    delete (data.settings as Partial<GlobalSettings>).checkUpdates;
+    expect(migrateAppData(data).settings.checkUpdates).toBe(true);
+    data.settings.checkUpdates = false;
+    expect(migrateAppData(data).settings.checkUpdates).toBe(false);
+  });
+
   it('keeps a user-customised fullPageHotkey', () => {
     const data = createDefaultAppData();
     data.settings.fullPageHotkey = 'Ctrl+Shift+P';

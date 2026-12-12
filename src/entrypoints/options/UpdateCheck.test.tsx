@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { useAppStore } from '~/storage/store';
 import { createDefaultAppData } from '~/storage/defaults';
 
@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   const data = createDefaultAppData();
   data.settings.uiLanguage = 'en';
-  useAppStore.setState({ data });
+  useAppStore.setState({ data, loaded: true });
   vi.stubGlobal('chrome', { runtime: { getManifest: () => ({ version: '0.2.2' }) } });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -49,11 +49,71 @@ describe('settings version', () => {
     expect(checkForUpdate).not.toHaveBeenCalled();
   });
 
-  it('keeps update checking manual in the settings header', async () => {
+  it('always answers when the button is pressed', async () => {
     render(<Settings />);
     fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
-    await waitFor(() => expect(checkForUpdate).toHaveBeenCalledTimes(1));
     await screen.findByText('This is the newest release.');
+  });
+});
+
+describe('the check on opening the page', () => {
+  const newer = {
+    type: 'update:result' as const, requestId: 'r', updateAvailable: true,
+    latestTag: available.tag, releaseUrl: available.url, downloadUrl: available.downloadUrl,
+  };
+  const failed = { type: 'update:error' as const, requestId: 'r', message: 'HTTP 503' };
+  const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve)); });
+
+  it('announces a newer release on its own', async () => {
+    vi.mocked(checkForUpdate).mockResolvedValueOnce(newer);
+    render(<Settings />);
+    await screen.findByText('v0.2.3 has been released.');
+    expect(checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing when there is none, or when it fails', async () => {
+    render(<Settings />);
+    await settle();
+    expect(checkForUpdate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('status')).toBeNull();
+    cleanup();
+    vi.mocked(checkForUpdate).mockResolvedValueOnce(failed);
+    render(<Settings />);
+    await settle();
+    expect(checkForUpdate).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('asks nothing when switched off, while the button still works', async () => {
+    const data = useAppStore.getState().data;
+    useAppStore.setState({ data: { ...data, settings: { ...data.settings, checkUpdates: false } } });
+    render(<Settings />);
+    await settle();
+    expect(checkForUpdate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    await screen.findByText('This is the newest release.');
+  });
+
+  it('asks nothing before the settings are read', async () => {
+    useAppStore.setState({ loaded: false });
+    render(<Settings />);
+    await settle();
+    expect(checkForUpdate).not.toHaveBeenCalled();
+    await act(async () => { useAppStore.setState({ loaded: true }); });
+    await settle();
+    expect(checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the button ready while it runs, and yields to a press', async () => {
+    let finish!: (result: typeof newer) => void;
+    vi.mocked(checkForUpdate).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    render(<Settings />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    await screen.findByText('This is the newest release.');
+    finish(newer);
+    await settle();
+    expect(screen.getByText('This is the newest release.')).toBeTruthy();
   });
 });
 
@@ -102,7 +162,8 @@ describe('the notice carries the result', () => {
 });
 
 describe('a stored result', () => {
-  it('appears on its own when a previous check found a newer release', async () => {
+  it('appears at once, and stays when the check on opening fails', async () => {
+    vi.mocked(checkForUpdate).mockResolvedValueOnce({ type: 'update:error', requestId: 'r', message: 'offline' });
     const { StorageClient } = await import('~/storage/client');
     vi.spyOn(StorageClient.prototype, 'loadUpdateState').mockResolvedValue({
       lastCheckedAt: 1, latestTag: 'v0.2.3',
@@ -110,7 +171,8 @@ describe('a stored result', () => {
     });
     render(<Settings />);
     await screen.findByText('v0.2.3 has been released.');
-    expect(checkForUpdate).not.toHaveBeenCalled();
+    await waitFor(() => expect(checkForUpdate).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('v0.2.3 has been released.')).toBeTruthy();
   });
 
   it('stays quiet when the stored tag is not newer than the running build', async () => {

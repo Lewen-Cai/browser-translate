@@ -269,6 +269,7 @@ function fillSettingsDefaults(data: AppData): AppData {
   const engines = normalizeEngineRouting(s.engines, seed);
   const prompts = normalizePromptSettings(s.prompts);
   const uiLanguage = s.uiLanguage === 'auto' || isLocale(s.uiLanguage) ? s.uiLanguage : 'auto';
+  const checkUpdates = typeof s.checkUpdates === 'boolean' ? s.checkUpdates : true;
   const cardSize = normalizeCardSize(s.cardSize);
   const subtitlePosition = normalizeSubtitlePosition(s.subtitlePosition);
   const subtitleStyle = normalizeSubtitleStyle(s.subtitleStyle);
@@ -279,6 +280,7 @@ function fillSettingsDefaults(data: AppData): AppData {
   const unchanged =
     prompts === s.prompts &&
     uiLanguage === s.uiLanguage &&
+    checkUpdates === s.checkUpdates &&
     cardSize === s.cardSize &&
     fullPageHotkey === s.fullPageHotkey &&
     engines === s.engines &&
@@ -300,6 +302,7 @@ function fillSettingsDefaults(data: AppData): AppData {
       targetLanguage,
       prompts,
       uiLanguage,
+      checkUpdates,
       subtitlePosition,
       subtitleStyle,
       cardSize,

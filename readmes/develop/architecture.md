@@ -12,7 +12,7 @@ LLM and machine-translation requests run in the **extension's background script*
 
 ## Privacy and local data
 
-The project operates no relay and collects no telemetry: no analytics, remote error reporting or remote logging. This does **not** mean all processing is local: cloud providers receive the text you ask them to translate, while a local runtime can keep model processing on your machine. Caption retrieval contacts the relevant video site. Manual update checks contact GitHub; services receive normal network metadata such as your IP address.
+The project operates no relay and collects no telemetry: no analytics, remote error reporting or remote logging. This does **not** mean all processing is local: cloud providers receive the text you ask them to translate, while a local runtime can keep model processing on your machine. Caption retrieval contacts the relevant video site. Opening the settings page (unless **Check for updates automatically** is off), or pressing **Check for updates** there, asks GitHub for the newest release, sending nothing about you or your settings; services receive normal network metadata such as your IP address.
 
 Settings, API keys and the translation cache are stored in the browser's extension storage (`chrome.storage.local`; Firefox's equivalent). **The extension does not encrypt API keys.** Settings exports omit keys by default; including them creates a plaintext file you must keep private. Cache is not exported. No browsable translation-history feature is maintained.
 

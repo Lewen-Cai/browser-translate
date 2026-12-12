@@ -276,6 +276,27 @@ describe('merging', () => {
     expect(merged.settings.engines.subtitle).toBeNull();
   });
 
+  it('carries update checks switched off over to a new installation', () => {
+    const old = createDefaultAppData();
+    old.settings.checkUpdates = false;
+    const file = readImportFile(JSON.parse(JSON.stringify(exportAppData(old, { includeKeys: false }, 123, '0.2.5'))), '0.3.0').data;
+    const fresh = createDefaultAppData();
+    expect(replaceAppData(fresh, file).settings.checkUpdates).toBe(false);
+    const choices = defaultChoices(compareProviders(fresh, file));
+    expect(mergeAppData(fresh, file, choices).settings.checkUpdates).toBe(false);
+    expect(mergeAppData(fresh, file, { ...choices, settings: false }).settings.checkUpdates).toBe(true);
+  });
+
+  it('never switches update checks back on', () => {
+    const now = current();
+    now.settings.checkUpdates = false;
+    const exported = JSON.parse(JSON.stringify(exportAppData(createDefaultAppData(), { includeKeys: false }, 123, '0.2.4')));
+    delete exported.data.settings.checkUpdates; // as a file from before the setting
+    const file = readImportFile(exported, '0.2.5').data;
+    expect(mergeAppData(now, file, defaultChoices(compareProviders(now, file))).settings.checkUpdates).toBe(false);
+    expect(replaceAppData(now, file).settings.checkUpdates).toBe(false);
+  });
+
   it('keeps the current key when the file has none for the same server', () => {
     const now = current();
     const file = fromFile();

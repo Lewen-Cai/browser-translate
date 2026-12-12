@@ -74,6 +74,7 @@ export const ru: Record<StringKey, string> = {
   cardWidth: 'Ширина карточки',
   cardHeight: 'Высота карточки',
   checkForUpdate: 'Проверить обновления',
+  autoCheckUpdates: 'Проверять обновления автоматически',
   checkingForUpdate: 'Проверка…',
   updateUpToDate: 'Установлена последняя версия.',
   updateCheckFailed: 'Не удалось проверить:',

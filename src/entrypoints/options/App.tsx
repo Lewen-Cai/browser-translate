@@ -22,8 +22,7 @@ export function App() {
   useApplyTheme();
   useApplyLocale();
   // Beside the other header concerns, and before the loading return, because
-  // hooks cannot be called conditionally. It reads the manifest and, at most,
-  // the result of a check the user asked for earlier.
+  // hooks cannot be called conditionally. It waits for the settings itself.
   const update = useUpdateCheck();
   useEffect(() => { void load(); }, [load]);
   if (!loaded) return <div class="p-8 text-sm text-ap-muted">{t('loading')}</div>;

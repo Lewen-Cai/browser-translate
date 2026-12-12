@@ -68,7 +68,7 @@ Descarga el último `…-edge.zip` (la misma compilación que el paquete de Chro
 
 Firefox 140 o posterior. Descarga el `…-firefox.xpi` más reciente (firmado por Mozilla), ábrelo en Firefox y confirma.
 
-**Actualizar:** la página de ajustes tiene un botón **Buscar actualizaciones** que encuentra el paquete para tu navegador. En Chrome y Edge, descomprime la nueva versión sobre la carpeta anterior y pulsa **Recargar** en la página de extensiones; en Firefox, abre el nuevo `.xpi`. En ambos casos se conserva tu configuración.
+**Actualizar:** la página de ajustes tiene un botón **Buscar actualizaciones** que encuentra el paquete para tu navegador. Al abrirse, la página también consulta GitHub por su cuenta y solo te avisa si hay una versión nueva; puedes desactivarlo en los ajustes. En Chrome y Edge, descomprime la nueva versión sobre la carpeta anterior y pulsa **Recargar** en la página de extensiones; en Firefox, abre el nuevo `.xpi`. En ambos casos se conserva tu configuración.
 
 <a id="quick-start"></a>
 ## Inicio rápido

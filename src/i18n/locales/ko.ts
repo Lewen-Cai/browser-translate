@@ -77,6 +77,7 @@ export const ko: Record<StringKey, string> = {
   cardWidth: '카드 너비',
   cardHeight: '카드 높이',
   checkForUpdate: '업데이트 확인',
+  autoCheckUpdates: '자동으로 업데이트 확인',
   checkingForUpdate: '확인 중…',
   updateUpToDate: '최신 릴리스입니다.',
   updateCheckFailed: '확인하지 못했습니다:',

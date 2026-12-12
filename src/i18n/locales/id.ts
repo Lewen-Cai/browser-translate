@@ -74,6 +74,7 @@ export const id: Record<StringKey, string> = {
   cardWidth: 'Lebar kartu',
   cardHeight: 'Tinggi kartu',
   checkForUpdate: 'Periksa pembaruan',
+  autoCheckUpdates: 'Periksa pembaruan secara otomatis',
   checkingForUpdate: 'Memeriksa…',
   updateUpToDate: 'Ini versi terbaru.',
   updateCheckFailed: 'Tidak dapat memeriksa:',
