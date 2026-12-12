@@ -1,7 +1,6 @@
 export interface HotkeyWatcher {
   start: () => void;
   stop: () => void;
-  setHotkey: (combo: string) => void;
 }
 
 interface ParsedHotkey {
@@ -27,7 +26,7 @@ export function createHotkeyWatcher(
   initialCombo: string,
   onTrigger: () => void,
 ): HotkeyWatcher {
-  let parsed = parse(initialCombo);
+  const parsed = parse(initialCombo);
 
   const handler = (e: KeyboardEvent) => {
     if (
@@ -49,9 +48,6 @@ export function createHotkeyWatcher(
     },
     stop() {
       window.removeEventListener('keydown', handler, true);
-    },
-    setHotkey(combo) {
-      parsed = parse(combo);
     },
   };
 }

@@ -17,8 +17,3 @@ export function useT(): (key: StringKey) => string {
   const locale = useLocale();
   return (key: StringKey) => MESSAGES[locale][key];
 }
-
-// For non-React contexts (e.g. background script)
-export function t(key: StringKey, locale: Locale = 'en'): string {
-  return MESSAGES[locale][key];
-}

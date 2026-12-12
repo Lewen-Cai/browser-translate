@@ -325,6 +325,14 @@ describe('choosing the source track', () => {
 });
 
 describe('createVideoSubTranslator', () => {
+  it('does not mount a stale player when a probe finishes after teardown', async () => {
+    const t = make();
+    const pending = t.attachButton();
+    t.teardown();
+    await pending;
+    expect(document.querySelector('.bt-subs-button, .bt-subs')).toBeNull();
+  });
+
   it('mounts the button (manual track present), enables, translates, injects, tears down', async () => {
     const t = make();
     await t.attachButton();

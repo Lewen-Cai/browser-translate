@@ -1,5 +1,6 @@
 import { defineConfig } from 'wxt';
 import preact from '@preact/preset-vite';
+import * as catalogs from './src/i18n/catalogs';
 
 /**
  * Firefox's permanent id for this add-on. AMO ties every signed version to it,
@@ -13,8 +14,22 @@ export default defineConfig({
   // WXT builds Firefox as MV2 unless told otherwise. One manifest version for
   // every browser keeps the code paths the same: MV3 everywhere.
   manifestVersion: 3,
-  vite: () => ({
-    plugins: [preact()],
+  vite: ({ command }) => ({
+    plugins: [
+      preact(),
+      // Emit plain, tree-shakeable exports instead of shipping all 14 full
+      // dictionaries and filtering them on every page. Keep HMR in dev.
+      command === 'build' && {
+        name: 'precompute-message-catalogs',
+        enforce: 'pre',
+        load(id) {
+          if (!id.endsWith('/src/i18n/catalogs.ts')) return;
+          return Object.entries(catalogs)
+            .map(([name, messages]) => `export const ${name} = ${JSON.stringify(messages)};`)
+            .join('\n');
+        },
+      },
+    ],
   }),
   zip: {
     // AMO asks for the source of a bundled add-on. An allowlist (WXT 0.21:
@@ -55,7 +70,7 @@ export default defineConfig({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     default_locale: 'en',
-    permissions: ['storage', 'activeTab', 'contextMenus', 'alarms'],
+    permissions: ['storage', 'activeTab', 'alarms'],
     // The free translation engines. Most model endpoints stay permission-free:
     // they are chosen at runtime and send CORS headers that let a browser talk
     // to them directly.
@@ -81,12 +96,6 @@ export default defineConfig({
         16: 'icon/16.png',
         32: 'icon/32.png',
         48: 'icon/48.png',
-      },
-    },
-    commands: {
-      'translate-selection': {
-        suggested_key: { default: 'Alt+T' },
-        description: 'Translate the current selection',
       },
     },
     web_accessible_resources: [

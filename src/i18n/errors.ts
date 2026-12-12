@@ -1,4 +1,5 @@
-import { MESSAGES, type Locale } from './strings';
+import { backgroundMessages } from './catalogs';
+import type { Locale } from './localeInfo';
 import type { ProviderError } from '~/core/providers/types';
 
 /**
@@ -42,7 +43,7 @@ export interface DescribeOptions {
 }
 
 function sentence(failure: Failure, locale: Locale): string {
-  const m = MESSAGES[locale];
+  const m = backgroundMessages[locale];
   switch (failure.kind) {
     case 'network': return m.errorNetwork;
     case 'aborted':

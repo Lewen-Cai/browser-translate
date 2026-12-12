@@ -104,8 +104,11 @@ export function createGenericSite(): SubtitleSite {
  * that has none.
  */
 function findVideo(): HTMLVideoElement | null {
-  const videos = [...document.querySelectorAll<HTMLVideoElement>('video')];
-  if (videos.length <= 1) return videos[0] ?? null;
+  // The browser maintains this live collection. Avoid a fresh selector scan
+  // and array allocation on every poll when there are zero or one videos.
+  const live = document.getElementsByTagName('video');
+  if (live.length <= 1) return live[0] ?? null;
+  const videos = Array.from(live);
   const captioned = videos.filter(hasCaptions);
   return biggest(captioned.length > 0 ? captioned : videos);
 }

@@ -11,7 +11,9 @@ import {
   type SubtitlePosition,
   type SubtitleStyle,
 } from '~/core/subtitles/style';
-import { resolveLocale, t } from '~/i18n';
+import { onlySubtitleAppearanceChanged } from './content/settingsChange';
+import { resolveLocale } from '~/i18n/resolveLocale';
+import { subtitleT as t } from '~/i18n/runtime';
 import type { Locale } from '~/i18n/strings';
 import { PROVIDERS, type ProviderId } from '~/core/providers/registry';
 import type { AppData } from '~/storage/schema';
@@ -82,20 +84,24 @@ const PLAYER_WAIT_MS = 500;
  */
 const BAR_WAIT_TRIES = 6;
 
-function attachWhenPlayerReady(subs: VideoSubTranslator, site: SubtitleSite): void {
+function attachWhenPlayerReady(subs: VideoSubTranslator, site: SubtitleSite): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const container = site.button?.container;
   let barTries = site.button?.fallback ? BAR_WAIT_TRIES : Infinity;
   const attempt = (n: number) => {
     const playerReady = site.readyToProbe?.() ?? site.findVideo() !== null;
-    const barReady = !container || document.querySelector(container) !== null;
+    // The controls selector can scan the entire document. Only look for it
+    // once a player is present, never on the common no-video path.
+    const barReady = playerReady && (!container || document.querySelector(container) !== null);
     if (playerReady && !barReady) barTries--;
-    if ((playerReady && (barReady || barTries <= 0)) || n <= 0) {
+    if (barReady || barTries <= 0 || n <= 0) {
       void subs.attachButton();
       return;
     }
-    setTimeout(() => attempt(n - 1), PLAYER_WAIT_MS);
+    timer = setTimeout(() => attempt(n - 1), PLAYER_WAIT_MS);
   };
   attempt(PLAYER_WAIT_TRIES);
+  return () => clearTimeout(timer);
 }
 
 export default defineContentScript({
@@ -111,6 +117,7 @@ export default defineContentScript({
     let subtitlePosition: SubtitlePosition = DEFAULT_SUBTITLE_POSITION;
     let subtitleStyle: SubtitleStyle = DEFAULT_SUBTITLE_STYLE;
     let subs: VideoSubTranslator | null = null;
+    let cancelWait: (() => void) | undefined;
     // Which reattach() is current. Two settings writes in quick succession
     // start two; without this both would finish and build a translator each,
     // and the first one, no longer referenced, would keep its overlay up.
@@ -118,6 +125,7 @@ export default defineContentScript({
 
     async function reattach() {
       const mine = ++attachRun;
+      cancelWait?.();
       subs?.teardown();
       subs = null;
 
@@ -183,7 +191,7 @@ export default defineContentScript({
         notify: (msg) => console.info('[BrowserTranslate]', msg),
         describeError: (error) => errorText(error, locale),
       });
-      attachWhenPlayerReady(subs, site);
+      cancelWait = attachWhenPlayerReady(subs, site);
     }
 
     await reattach();
@@ -195,6 +203,8 @@ export default defineContentScript({
     const onNavigate = () => {
       if (!extensionAlive()) {
         window.removeEventListener('yt-navigate-finish', onNavigate);
+        attachRun++;
+        cancelWait?.();
         subs?.teardown();
         subs = null;
         removeSubsButton();
@@ -223,18 +233,3 @@ export default defineContentScript({
     });
   },
 });
-
-/**
- * True when a stored-data change touched nothing but the subtitle position and
- * style. Both are read live by whatever is already running, so they need no
- * rebuild; everything else does.
- */
-function onlySubtitleAppearanceChanged(
-  before: AppData | undefined,
-  after: AppData,
-): boolean {
-  if (!before) return false;
-  const blank = { subtitlePosition: null, subtitleStyle: null };
-  return JSON.stringify({ ...before, settings: { ...before.settings, ...blank } })
-    === JSON.stringify({ ...after, settings: { ...after.settings, ...blank } });
-}

@@ -1,6 +1,5 @@
 import { TranslationRequestError } from '~/messaging/client';
-import { describeFailure } from '~/i18n/errors';
-import { t } from '~/i18n';
+import { pageErrors } from '~/i18n/catalogs';
 import type { Locale } from '~/i18n/strings';
 import { extensionAlive } from './extensionContext';
 
@@ -13,10 +12,10 @@ import { extensionAlive } from './extensionContext';
  */
 export function errorText(error: unknown, locale: Locale): string {
   if (!extensionAlive() || /context invalidated/i.test(String((error as Error)?.message ?? error))) {
-    return t('cardRefreshNeeded', locale);
+    return pageErrors[locale].cardRefreshNeeded;
   }
   if (error instanceof TranslationRequestError) {
-    return error.kind === 'timeout' ? describeFailure({ kind: 'timeout' }, locale) : error.message;
+    return error.kind === 'timeout' ? pageErrors[locale].errorTimeout : error.message;
   }
-  return t('translateFailed', locale);
+  return pageErrors[locale].translateFailed;
 }

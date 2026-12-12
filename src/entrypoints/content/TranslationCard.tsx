@@ -20,7 +20,8 @@ import { languageEndonym } from '~/core/language/targets';
 import { languageChoices } from '~/core/language/search';
 import { identifyLanguage, sourceLanguageEndonym } from '~/core/language/identify';
 import { PROVIDERS } from '~/core/providers/registry';
-import { t } from '~/i18n';
+import { cardT as t } from '~/i18n/runtime';
+import { pageErrors } from '~/i18n/catalogs';
 import type { EngineRoute, ProvidersConfig } from '~/storage/schema';
 import type { CardSize } from '~/core/card/size';
 import type { Locale } from '~/i18n/strings';
@@ -50,7 +51,7 @@ let requestSeq = 0;
 
 function friendlyError(raw: string, locale: Locale): string {
   if (/context invalidated|extension context/i.test(raw)) {
-    return t('cardRefreshNeeded', locale);
+    return pageErrors[locale].cardRefreshNeeded;
   }
   return raw;
 }
@@ -324,7 +325,8 @@ export function TranslationCard({
   // The background validates and names the result. Braces in ordinary source
   // content are not a rendering protocol. Never fall back to raw dictionary JSON.
   const isDict = format === 'dictionary';
-  const dictEntry = isDict && !streaming && !error ? parseDictionaryEntry(received) : null;
+  const dictEntry = useMemo(() => isDict && !streaming && !error
+    ? parseDictionaryEntry(received) : null, [isDict, streaming, error, received]);
   const displayError = error ?? (isDict && !streaming && !dictEntry ? t('invalidModelOutput', locale) : null);
 
   /**
@@ -344,16 +346,17 @@ export function TranslationCard({
   // What the copy button puts on the clipboard: the answer, not the card. A
   // dictionary entry's answer is its formal translation, falling back to the
   // senses — copying the raw JSON would be copying our own plumbing.
-  const copyText = displayError
-    ? ''
-    : dictEntry
-      ? dictEntry.translation || dictEntry.senses.join('; ')
-      : isDict ? '' : formulaTextAsPlain(received, answerFormulas);
+  const copyText = useMemo(() => {
+    if (displayError) return '';
+    if (dictEntry) return dictEntry.translation || dictEntry.senses.join('; ');
+    return isDict ? '' : formulaTextAsPlain(received, answerFormulas);
+  }, [displayError, dictEntry, isDict, received, answerFormulas]);
 
   // One row per model the user keeps, so trying another OpenRouter model on
   // this paragraph is a pick. The model is what distinguishes two rows of the
   // same vendor, and it is what the credit line will show once chosen.
-  const providerItems: CardMenuItem[] = routeOptions(
+  // Don't build either menu on the typewriter's animation frames.
+  const providerItems = useMemo<CardMenuItem[]>(() => menu !== 'provider' ? [] : routeOptions(
     providers,
     { services: t('engineGroupServices', locale), models: t('engineGroupModel', locale) },
   ).map((o) => ({
@@ -363,14 +366,14 @@ export function TranslationCard({
     group: o.group,
     hint: o.detail,
     hintIcon: o.detailIcon,
-  }));
+  })), [menu, providers, locale]);
 
-  const langItems: CardMenuItem[] = useMemo(() => languageChoices(locale).map((l) => ({
+  const langItems = useMemo<CardMenuItem[]>(() => menu !== 'lang' ? [] : languageChoices(locale).map((l) => ({
     value: l.code,
     label: l.endonym,
     hint: l.localized !== l.endonym ? l.localized : l.endonym !== l.english ? l.english : undefined,
     searchText: l.searchText,
-  })), [locale]);
+  })), [menu, locale]);
 
   return (
     <>

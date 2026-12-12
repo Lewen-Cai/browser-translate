@@ -33,8 +33,6 @@ export const LLM_IDS = [
 
 export const PROVIDER_IDS = [...SERVICE_IDS, ...LLM_IDS] as const;
 
-export type ServiceId = (typeof SERVICE_IDS)[number];
-export type LlmId = (typeof LLM_IDS)[number];
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 /**

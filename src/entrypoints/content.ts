@@ -1,5 +1,6 @@
 import { h, Fragment, type ComponentChild } from 'preact';
-import { createShadowMount } from './content/mount';
+import { createShadowMount, type MountedShadow } from './content/mount';
+import { onlySubtitleAppearanceChanged } from './content/settingsChange';
 import { createSelectionWatcher, getCurrentParagraphText, readSelection, type SelectionInfo } from './content/selectionWatcher';
 import { createHotkeyWatcher, type HotkeyWatcher } from './content/hotkeyWatcher';
 import { TriggerIcon } from './content/TriggerIcon';
@@ -7,11 +8,11 @@ import { TranslationCard } from './content/TranslationCard';
 import { createPageTranslator, type PageTranslator } from './content/pageTranslate';
 import { StorageClient } from '~/storage/client';
 import { resolveEffectiveTheme } from '~/ui/themeResolver';
-import { createDefaultProviders } from '~/storage/defaults';
-import { resolveLocale, t } from '~/i18n';
+import { cardMessages, pageErrors } from '~/i18n/catalogs';
+import { resolveLocale } from '~/i18n/resolveLocale';
 import type { Locale } from '~/i18n/strings';
 import type { AppData, EngineRoute, GlobalSettings, ProvidersConfig } from '~/storage/schema';
-import type { PageStateResponse } from '~/messaging/types';
+import type { PageControlRequest, PageStateResponse } from '~/messaging/types';
 import { DEFAULT_CARD_SIZE, type CardSize } from '~/core/card/size';
 import { detached, extensionAlive } from './content/extensionContext';
 import { errorText } from './content/errorText';
@@ -20,14 +21,14 @@ export default defineContentScript({
   matches: ['<all_urls>'],
   runAt: 'document_idle',
   async main() {
-    const mount = createShadowMount();
+    let mount: MountedShadow | undefined;
     const client = new StorageClient();
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     let themeSetting: GlobalSettings['theme'] = 'auto';
     let locale: Locale = 'en';
 
     const applyTheme = () => {
-      mount.setDark(resolveEffectiveTheme(themeSetting, mql.matches));
+      mount?.setDark(resolveEffectiveTheme(themeSetting, mql.matches));
     };
 
     mql.addEventListener('change', applyTheme);
@@ -44,21 +45,26 @@ export default defineContentScript({
     let fullPageHotkey: HotkeyWatcher | null = null;
     // The card offers a reader every provider that is switched on, so it needs
     // the rows rather than a finished credit line.
-    let providersConfig: ProvidersConfig = createDefaultProviders();
+    let providersConfig: ProvidersConfig;
     let selectionRoute: EngineRoute | null = null;
     let cardSize: CardSize = DEFAULT_CARD_SIZE;
     // A pinned card survives clicks elsewhere on the page, and keeps the spot
     // the reader dragged it to when they translate something else.
     let cardPinned = false;
     let pinnedRect: DOMRect | null = null;
-    // YouTube's own SPA-navigation event. No other site we handle needs one,
-    // and listening for it elsewhere costs nothing.
-    let spaNavHandler: (() => void) | null = null;
+    let attachRun = 0;
 
     const paint = () => {
       if (!iconNode && !cardNode) {
-        mount.unmount();
+        mount?.unmount();
         return;
+      }
+      // Most pages never show either control. Don't create a host or parse
+      // the shadow stylesheet until the first selection actually needs it.
+      if (!mount) {
+        mount = createShadowMount();
+        mount.setLang(locale);
+        applyTheme();
       }
       mount.render(h(Fragment, null, iconNode, cardNode));
     };
@@ -113,6 +119,7 @@ export default defineContentScript({
 
     /** Tear down then re-create watchers based on the current settings. */
     async function reattach() {
+      const mine = ++attachRun;
       selectionWatcher?.stop();
       hotkey?.stop();
       fullPageHotkey?.stop();
@@ -122,9 +129,10 @@ export default defineContentScript({
       hide();
 
       const data = await client.loadAppData();
+      if (mine !== attachRun) return; // a newer settings read owns the watchers
       themeSetting = data.settings.theme;
       locale = resolveLocale(data.settings.uiLanguage, navigator.language);
-      mount.setLang(locale);
+      mount?.setLang(locale);
       targetLanguage = data.settings.targetLanguage;
       providersConfig = data.providers;
       selectionRoute = data.settings.engines.selection;
@@ -160,38 +168,33 @@ export default defineContentScript({
         fullPageHotkey = fph;
       }
 
-      // Rebuild the translator so it reads the current target language / strings.
-      const wasOn = pageTranslator?.isOn() ?? false;
+      // Only rebuild an active translation. Most tabs never start one.
+      const wasOn = pageTranslator?.isOn();
       pageTranslator?.disable();
-      pageTranslator = createPageTranslator({
-        getTargetLang: () => targetLanguage,
-        strings: { translateFailed: t('translateFailed', locale), retry: t('retry', locale) },
-        describeError: (error) => errorText(error, locale),
-      });
-      if (wasOn) pageTranslator.enable();
-
+      pageTranslator = null;
+      if (wasOn) togglePageTranslation();
     }
 
     function togglePageTranslation() {
-      if (!pageTranslator) return;
+      pageTranslator ??= createPageTranslator({
+        getTargetLang: () => targetLanguage,
+        strings: { translateFailed: pageErrors[locale].translateFailed, retry: cardMessages[locale].retry },
+        describeError: (error) => errorText(error, locale),
+      });
       if (pageTranslator.isOn()) pageTranslator.disable();
       else pageTranslator.enable();
     }
 
     await reattach();
 
-    if (!spaNavHandler) {
-      // Left behind by a reloaded or updated extension: stop listening instead
-      // of failing on every navigation from here on.
-      spaNavHandler = () => {
-        if (!extensionAlive()) {
-          window.removeEventListener('yt-navigate-finish', spaNavHandler!);
-          return;
-        }
-        detached(reattach());
-      };
-      window.addEventListener('yt-navigate-finish', spaNavHandler);
-    }
+    const onNavigate = () => {
+      if (!extensionAlive()) {
+        window.removeEventListener('yt-navigate-finish', onNavigate);
+        return;
+      }
+      detached(reattach());
+    };
+    window.addEventListener('yt-navigate-finish', onNavigate);
 
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
@@ -205,17 +208,11 @@ export default defineContentScript({
       detached(reattach());
     });
 
-    chrome.runtime.onMessage.addListener((msg: { type?: string }, _sender, sendResponse) => {
+    chrome.runtime.onMessage.addListener((msg: PageControlRequest, _sender, sendResponse) => {
       const reply = (state: PageStateResponse) => sendResponse(state);
-      if (msg?.type === 'page:toggle') {
-        togglePageTranslation();
-        reply({ translated: pageTranslator?.isOn() ?? false });
-        return false;
-      }
-      if (msg?.type === 'page:query') {
-        reply({ translated: pageTranslator?.isOn() ?? false });
-        return false;
-      }
+      if (msg?.type === 'page:toggle') togglePageTranslation();
+      else if (msg?.type !== 'page:query') return false;
+      reply({ translated: pageTranslator?.isOn() ?? false });
       return false;
     });
 
@@ -226,25 +223,10 @@ export default defineContentScript({
       // against the shadow root always says "outside", which closed the card on
       // every press of its own pin, grip and expand controls. The composed path
       // still carries the real chain, shadow tree included.
-      if (e.composedPath().includes(mount.root)) return;
+      if (mount && e.composedPath().includes(mount.root)) return;
       if (cardPinned) return; // pinning exists precisely to survive this
       hide();
     }, true);
   },
 });
-
-/**
- * True when a stored-data change touched nothing but the subtitle position and
- * style. Both are read live by whatever is already running, so they need no
- * rebuild; everything else does.
- */
-function onlySubtitleAppearanceChanged(
-  before: AppData | undefined,
-  after: AppData,
-): boolean {
-  if (!before) return false;
-  const blank = { subtitlePosition: null, subtitleStyle: null };
-  return JSON.stringify({ ...before, settings: { ...before.settings, ...blank } })
-    === JSON.stringify({ ...after, settings: { ...after.settings, ...blank } });
-}
 

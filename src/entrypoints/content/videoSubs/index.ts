@@ -69,6 +69,7 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
   const { site } = deps;
   let on = false;
   let button: SubsButtonHandle | null = null;
+  let attachment = 0;
   let translator: ReturnType<typeof createCueTranslator> | null = null;
   // The in-player UI outlives on/off: the menu that turns translation on lives
   // inside it, so it has to be there before there is anything to translate.
@@ -298,6 +299,7 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
   }
 
   function teardown(): void {
+    attachment++;
     disable();
     ui?.teardown();
     ui = null;
@@ -307,7 +309,9 @@ export function createVideoSubTranslator(deps: VideoSubTranslatorDeps): VideoSub
     // Probe up front so the toggle is never offered on media that has nothing to
     // translate. Only a definite no hides it — a site that cannot tell yet gets
     // the button, and says so when it is pressed.
+    const mine = ++attachment;
     const probe = await site.probe();
+    if (mine !== attachment) return; // navigation or settings replaced this player
     if (probe.kind === 'none') {
       removeSubsButton();
       teardown();

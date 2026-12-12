@@ -1,5 +1,5 @@
 import type { DictionaryEntry } from '~/core/dictionary/parse';
-import { t } from '~/i18n';
+import { cardT as t } from '~/i18n/runtime';
 import type { Locale } from '~/i18n/strings';
 
 /**
