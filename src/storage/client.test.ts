@@ -45,7 +45,6 @@ describe('StorageClient', () => {
     expect(data.providers.deepseek.baseUrl).toBe('https://api.deepseek.com/v1');
     expect(data.providers.deepseek.apiKey).toBe('');
     expect(data.providers.deepseek.model).toBe('');
-    // Only the key-less services start switched on.
     // Nothing leaves the browser until the user switches a provider on.
     expect(data.providers.microsoft.enabled).toBe(false);
     expect(data.providers.deepseek.enabled).toBe(false);
@@ -71,16 +70,10 @@ describe('StorageClient', () => {
     expect(await client.getCacheEntry('nope')).toBeUndefined();
   });
 
-  it('deletes cache entry', async () => {
-    await client.setCacheEntry('x', { translated: 'a' });
-    await client.deleteCacheEntry('x');
-    expect(await client.getCacheEntry('x')).toBeUndefined();
-  });
-
-  it('clears all cache', async () => {
-    await client.setCacheEntry('a', { translated: '1' });
-    await client.setCacheEntry('b', { translated: '2' });
-    await client.clearAllCache();
+  it('deletes just the requested cache entries', async () => {
+    fake.data = { 'cache:a': {}, 'cache:b': {}, 'cache:c': { translated: 'keep' } };
+    await client.deleteCacheEntries(['cache:a', 'cache:b']);
+    expect(await client.getCacheEntry('c')).toEqual({ translated: 'keep' });
     expect(await client.getCacheEntry('a')).toBeUndefined();
     expect(await client.getCacheEntry('b')).toBeUndefined();
   });

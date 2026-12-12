@@ -155,8 +155,6 @@ export const fr: Record<StringKey, string> = {
   fullPageHotkey: 'Raccourci page entière',
   // Behavior
   cacheTranslations: 'Mettre les traductions en cache',
-  cacheDesc: 'Réutilise les traductions identiques pour économiser des tokens',
-  cacheTtl: 'Durée du cache (jours)',
   // Appearance
   themeMode: 'Mode clair/sombre',
   themeAuto: 'Selon le système',
@@ -166,7 +164,7 @@ export const fr: Record<StringKey, string> = {
   uiLangAuto: 'Selon le système',
   exportSettings: 'Exporter les paramètres',
   importSettings: 'Importer les paramètres',
-  dataSectionDesc: 'Sauvegardez ou transférez votre configuration sous forme de fichier JSON. Le cache n’est pas inclus.',
+  dataSectionDesc: 'Sauvegardez ou transférez votre configuration sous forme de fichier JSON.',
   exportDesc: 'Enregistrer tous les réglages dans un fichier JSON.',
   importDesc: 'Fusionner un fichier enregistré avec les réglages actuels, ou les remplacer par celui-ci.',
   includeApiKeys: 'Inclure les API Keys',

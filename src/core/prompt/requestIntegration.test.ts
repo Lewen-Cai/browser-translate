@@ -31,6 +31,7 @@ beforeEach(async () => {
     subtitle: { provider: 'local', model: 'fixture' },
   };
   initial.settings.targetLanguage = 'en-AU';
+  initial.settings.cacheEnabled = true;
   initial.settings.prompts = { activeId: 'mine', templates: [{ id: 'mine', name: 'Mine', body: 'Use precise fixture terminology.' }] };
   stored = { 'app:data': initial };
   replies = [];
@@ -41,7 +42,6 @@ beforeEach(async () => {
       onMessage: { addListener: (fn: Listener) => { listener = fn; } },
       sendMessage: vi.fn(async (message: Reply) => { replies.push(message); }),
     },
-    alarms: { create: vi.fn(), onAlarm: { addListener: vi.fn() } },
     storage: { local: {
       get: vi.fn(async (key: string) => structuredClone({ [key]: stored[key] })),
       set: vi.fn(async (patch: Record<string, unknown>) => { Object.assign(stored, structuredClone(patch)); }),
@@ -197,7 +197,7 @@ describe('background prompt integration', () => {
   it('validates cached selection results instead of trusting stored strings', async () => {
     const request = { type: 'translate' as const, text: 'A whole paragraph with several sentences. It should not be a glossary entry.' };
     await ask(request);
-    const key = Object.keys(stored).find((k) => k.startsWith('cache:') && k !== 'cache:index')!;
+    const key = Object.keys(stored).find((k) => k.startsWith('cache:'))!;
     stored[key] = { translated: '{"headword":"wrong","translation":"wrong"}' };
     expect((await ask(request)).cached).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(2);

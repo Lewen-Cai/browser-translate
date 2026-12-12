@@ -401,3 +401,14 @@ describe('free services on upgrade (v0.2.3)', () => {
     expect(migrateAppData(data).providers.microsoft.enabled).toBe(true);
   });
 });
+
+describe('removed settings', () => {
+  it("drops the cache's lifetime in days, once, and leaves the switch alone", () => {
+    const stored = createDefaultAppData();
+    Object.assign(stored.settings, { cacheTTLDays: 7, cacheEnabled: true });
+    const migrated = migrateAppData(stored);
+    expect(migrated.settings).not.toHaveProperty('cacheTTLDays');
+    expect(migrated.settings.cacheEnabled).toBe(true);
+    expect(migrateAppData(migrated)).toBe(migrated);
+  });
+});

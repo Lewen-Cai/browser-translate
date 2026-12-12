@@ -79,18 +79,21 @@ function nameLegacyRouteModels(data: AppData): AppData {
   return { ...data, settings: { ...data.settings, engines } as GlobalSettings };
 }
 
-/** Settings keys replaced by `subtitlePosition` / `subtitleStyle` in v0.1.9. */
-const LEGACY_SUBTITLE_KEYS = [
+/**
+ * Settings keys of removed features: the flat subtitle settings (< v0.1.9) and
+ * the cache's lifetime in days (< v0.2.5).
+ */
+const LEGACY_SETTINGS_KEYS = [
   'subtitleOffsetPct',
   'subtitleFontScale',
   'subtitleBackgroundOpacity',
   'subtitleTranslationOnly',
+  'cacheTTLDays',
 ] as const;
 
 /**
  * Strip keys left behind by removed features: the prompt-template system
- * (< v0.1.8), the theme system and the flat subtitle settings (< v0.1.9).
- * Idempotent.
+ * (< v0.1.8), the theme system (< v0.1.9) and the settings above. Idempotent.
  */
 function stripLegacyFields(data: AppData): AppData {
   const d = data as AppData & {
@@ -99,11 +102,11 @@ function stripLegacyFields(data: AppData): AppData {
   };
   const hasTemplates = 'promptTemplates' in d;
   const hasThemeFields = 'themeId' in d.settings || 'customThemes' in d.settings;
-  const staleSubtitleKeys = LEGACY_SUBTITLE_KEYS.filter((k) => k in d.settings);
-  if (!hasTemplates && !hasThemeFields && staleSubtitleKeys.length === 0) return data;
+  const staleKeys = LEGACY_SETTINGS_KEYS.filter((k) => k in d.settings);
+  if (!hasTemplates && !hasThemeFields && staleKeys.length === 0) return data;
   const { promptTemplates: _templates, ...rest } = d;
   const { themeId: _themeId, customThemes: _customThemes, ...settings } = d.settings;
-  for (const key of staleSubtitleKeys) delete (settings as Record<string, unknown>)[key];
+  for (const key of staleKeys) delete (settings as Record<string, unknown>)[key];
   return { ...rest, settings };
 }
 

@@ -98,7 +98,6 @@ export interface GlobalSettings {
   hotkey: string;
   fullPageHotkey: string;
   cacheEnabled: boolean;
-  cacheTTLDays: number;
   /** Ask for a newer release whenever the settings page opens. */
   checkUpdates: boolean;
   /**
@@ -133,13 +132,8 @@ export interface UpdateState {
   downloadUrl: string | null;
 }
 
-export interface CacheMeta {
-  key: string;
-  storageKey: string;
-  createdAt: number;
-  hitCount: number;
-}
-
 export interface CacheEntry {
   translated: string;
+  /** When it was stored. Absent on entries written before v0.2.5. */
+  at?: number;
 }

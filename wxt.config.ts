@@ -70,7 +70,7 @@ export default defineConfig({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     default_locale: 'en',
-    permissions: ['storage', 'activeTab', 'alarms'],
+    permissions: ['storage', 'activeTab'],
     // The free translation engines. Most model endpoints stay permission-free:
     // they are chosen at runtime and send CORS headers that let a browser talk
     // to them directly.

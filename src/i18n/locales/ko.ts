@@ -155,8 +155,6 @@ export const ko: Record<StringKey, string> = {
   fullPageHotkey: '전체 페이지 단축키',
   // Behavior
   cacheTranslations: '번역 캐시',
-  cacheDesc: '동일한 텍스트의 번역을 재사용하여 토큰 절약',
-  cacheTtl: '캐시 유지 기간(일)',
   // Appearance
   themeMode: '라이트/다크 모드',
   themeAuto: '시스템 설정 따름',
@@ -166,7 +164,7 @@ export const ko: Record<StringKey, string> = {
   uiLangAuto: '시스템 설정 따름',
   exportSettings: '설정 내보내기',
   importSettings: '설정 가져오기',
-  dataSectionDesc: '설정을 JSON 파일로 백업하거나 이전할 수 있습니다. 캐시는 포함되지 않습니다.',
+  dataSectionDesc: '설정을 JSON 파일로 백업하거나 이전할 수 있습니다.',
   exportDesc: '모든 설정을 JSON 파일로 저장합니다.',
   importDesc: '저장한 파일을 현재 설정에 병합하거나 현재 설정을 바꿉니다.',
   includeApiKeys: 'API Key 포함',

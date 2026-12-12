@@ -155,8 +155,6 @@ export const ja: Record<StringKey, string> = {
   fullPageHotkey: 'ページ全体の翻訳ホットキー',
   // Behavior
   cacheTranslations: '翻訳をキャッシュ',
-  cacheDesc: '完全一致の翻訳を再利用してトークンを節約',
-  cacheTtl: 'キャッシュ保持期間（日）',
   // Appearance
   themeMode: 'ライト／ダークモード',
   themeAuto: 'システムに従う',
@@ -166,7 +164,7 @@ export const ja: Record<StringKey, string> = {
   uiLangAuto: 'システムに従う',
   exportSettings: '設定をエクスポート',
   importSettings: '設定をインポート',
-  dataSectionDesc: '設定を JSON ファイルとしてバックアップ・移行できます。キャッシュは含まれません。',
+  dataSectionDesc: '設定を JSON ファイルとしてバックアップ・移行できます。',
   exportDesc: 'すべての設定を JSON ファイルに保存します。',
   importDesc: '保存したファイルを現在の設定に統合するか、現在の設定と置き換えます。',
   includeApiKeys: 'API Key を含める',

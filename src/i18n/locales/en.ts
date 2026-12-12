@@ -156,8 +156,6 @@ export const en = {
   fullPageHotkey: 'Full-page hotkey',
   // Behavior
   cacheTranslations: 'Cache translations',
-  cacheDesc: 'Reuse exact-match translations to save tokens',
-  cacheTtl: 'Cache TTL (days)',
   // Appearance
   themeMode: 'Light / dark mode',
   themeAuto: 'Follow system',
@@ -167,7 +165,7 @@ export const en = {
   uiLangAuto: 'Follow system',
   exportSettings: 'Export settings',
   importSettings: 'Import settings',
-  dataSectionDesc: 'Back up or transfer your configuration as a JSON file. The cache is not included.',
+  dataSectionDesc: 'Back up or transfer your configuration as a JSON file.',
   exportDesc: 'Save every setting to a JSON file.',
   importDesc: 'Merge a saved file into the current settings, or replace them with it.',
   includeApiKeys: 'Include API keys',

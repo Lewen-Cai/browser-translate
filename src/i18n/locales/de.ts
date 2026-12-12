@@ -155,8 +155,6 @@ export const de: Record<StringKey, string> = {
   fullPageHotkey: 'Tastenkürzel ganze Seite',
   // Behavior
   cacheTranslations: 'Übersetzungen zwischenspeichern',
-  cacheDesc: 'Identische Übersetzungen wiederverwenden, um Tokens zu sparen',
-  cacheTtl: 'Cache-Dauer (Tage)',
   // Appearance
   themeMode: 'Hell-/Dunkelmodus',
   themeAuto: 'Systemeinstellung folgen',
@@ -166,7 +164,7 @@ export const de: Record<StringKey, string> = {
   uiLangAuto: 'Systemeinstellung folgen',
   exportSettings: 'Einstellungen exportieren',
   importSettings: 'Einstellungen importieren',
-  dataSectionDesc: 'Sichere oder übertrage deine Konfiguration als JSON-Datei. Der Cache ist nicht enthalten.',
+  dataSectionDesc: 'Sichere oder übertrage deine Konfiguration als JSON-Datei.',
   exportDesc: 'Alle Einstellungen als JSON-Datei speichern.',
   importDesc: 'Eine gespeicherte Datei mit den aktuellen Einstellungen zusammenführen oder diese dadurch ersetzen.',
   includeApiKeys: 'API Keys einschließen',

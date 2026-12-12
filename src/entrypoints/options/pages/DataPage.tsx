@@ -1,9 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { useAppStore } from '~/storage/store';
 import { Switch } from '~/ui/components/Switch';
-import { SegmentedControl } from '~/ui/components/SegmentedControl';
 import { Archive, Download, Upload, Zap } from '~/ui/icons';
-import { cn } from '~/lib/cn';
 import { SectionHeader } from '~/ui/components/SectionHeader';
 import { ResultBanner } from '~/ui/components/ResultBanner';
 import { useT } from '~/i18n';
@@ -125,24 +123,13 @@ export function DataPage() {
     if (!missing.length) setTimeout(() => setImportMsg(null), 4000);
   }
 
-  const ttl = data.settings.cacheTTLDays;
-  // A stored value off the presets (an older build allowed any number) stays
-  // selectable rather than showing nothing chosen.
-  const ttlChoices = [...new Set([1, 3, 7, 14, 30, ttl])].sort((a, b) => a - b);
-
   return (
     <div class="space-y-5">
       <section class="ap-settings-panel">
         <SectionHeader icon={Zap} label={t('sectionCache')} />
         <Switch checked={data.settings.cacheEnabled}
           onChange={(cacheEnabled) => update({ cacheEnabled })}
-          label={t('cacheTranslations')} description={t('cacheDesc')} />
-        <div class={cn('ap-size-row', !data.settings.cacheEnabled && 'pointer-events-none opacity-50')}>
-          <span class="text-sm text-ap-fg">{t('cacheTtl')}</span>
-          <SegmentedControl label={t('cacheTtl')} value={String(ttl)}
-            options={ttlChoices.map((d) => ({ value: String(d), label: String(d) }))}
-            onChange={(v) => update({ cacheTTLDays: Number(v) })} />
-        </div>
+          label={t('cacheTranslations')} />
       </section>
 
       <section class="ap-settings-panel">

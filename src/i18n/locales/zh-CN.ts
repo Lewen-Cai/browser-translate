@@ -155,8 +155,6 @@ export const zhCN: Record<StringKey, string> = {
   fullPageHotkey: '整页翻译热键',
   // Behavior
   cacheTranslations: '缓存译文',
-  cacheDesc: '相同文本直接复用缓存，省 token',
-  cacheTtl: '缓存有效期（天）',
   // Appearance
   themeMode: '明暗模式',
   themeAuto: '跟随系统',
@@ -166,7 +164,7 @@ export const zhCN: Record<StringKey, string> = {
   uiLangAuto: '跟随系统',
   exportSettings: '导出设置',
   importSettings: '导入设置',
-  dataSectionDesc: '将配置备份或迁移为 JSON 文件。不含缓存。',
+  dataSectionDesc: '将配置备份或迁移为 JSON 文件。',
   exportDesc: '把全部设置保存为 JSON 文件。',
   importDesc: '把保存的文件合并到当前设置，或用它替换当前设置。',
   includeApiKeys: '包含 API Key',

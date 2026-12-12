@@ -155,8 +155,6 @@ export const zhTW: Record<StringKey, string> = {
   fullPageHotkey: '整頁翻譯熱鍵',
   // Behavior
   cacheTranslations: '快取譯文',
-  cacheDesc: '相同文字直接重用快取，節省 token',
-  cacheTtl: '快取有效期（天）',
   // Appearance
   themeMode: '明暗模式',
   themeAuto: '跟隨系統',
@@ -166,7 +164,7 @@ export const zhTW: Record<StringKey, string> = {
   uiLangAuto: '跟隨系統',
   exportSettings: '匯出設定',
   importSettings: '匯入設定',
-  dataSectionDesc: '將設定備份或轉移為 JSON 檔案。不含快取。',
+  dataSectionDesc: '將設定備份或轉移為 JSON 檔案。',
   exportDesc: '將全部設定儲存為 JSON 檔案。',
   importDesc: '將儲存的檔案合併到目前設定，或以它取代目前設定。',
   includeApiKeys: '包含 API Key',

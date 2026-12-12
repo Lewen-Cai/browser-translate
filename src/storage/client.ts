@@ -1,9 +1,8 @@
 import { createDefaultAppData } from './defaults';
 import { migrateAppData } from './migrations';
-import type { AppData, CacheEntry, CacheMeta, GlobalSettings, UpdateState } from './schema';
+import type { AppData, CacheEntry, GlobalSettings, UpdateState } from './schema';
 
 const KEY_APP = 'app:data';
-const KEY_CACHE_INDEX = 'cache:index';
 const KEY_UPDATE = 'update:state';
 const CACHE_PREFIX = 'cache:';
 
@@ -68,15 +67,6 @@ export class StorageClient {
     await this.local.set({ [KEY_UPDATE]: state });
   }
 
-  async loadCacheIndex(): Promise<CacheMeta[]> {
-    const result = await this.local.get(KEY_CACHE_INDEX);
-    return (result[KEY_CACHE_INDEX] as CacheMeta[] | undefined) ?? [];
-  }
-
-  async saveCacheIndex(index: CacheMeta[]): Promise<void> {
-    await this.local.set({ [KEY_CACHE_INDEX]: index });
-  }
-
   async getCacheEntry(key: string): Promise<CacheEntry | undefined> {
     const storageKey = CACHE_PREFIX + key;
     const result = await this.local.get(storageKey);
@@ -87,14 +77,26 @@ export class StorageClient {
     await this.local.set({ [CACHE_PREFIX + key]: entry });
   }
 
-  async deleteCacheEntry(key: string): Promise<void> {
-    await this.local.remove(CACHE_PREFIX + key);
+  /** Every cache entry, with the room it takes as the browser counts it. */
+  async loadCacheEntries(): Promise<{ storageKey: string; entry: CacheEntry; bytes: number }[]> {
+    const encoder = new TextEncoder();
+    return Object.entries(await this.local.get(null))
+      .filter(([storageKey]) => storageKey.startsWith(CACHE_PREFIX))
+      .map(([storageKey, entry]) => ({
+        storageKey,
+        entry: entry as CacheEntry,
+        bytes: storageKey.length + encoder.encode(JSON.stringify(entry)).length,
+      }));
   }
 
-  async clearAllCache(): Promise<void> {
-    const all = await this.local.get(null);
-    const toRemove = Object.keys(all).filter((k) => k.startsWith(CACHE_PREFIX));
-    if (toRemove.length > 0) await this.local.remove(toRemove);
-    await this.local.remove(KEY_CACHE_INDEX);
+  async deleteCacheEntries(storageKeys: string[]): Promise<void> {
+    await this.local.remove(storageKeys);
+  }
+
+  /** Everything the extension has stored, settings included. */
+  async bytesInUse(): Promise<number> {
+    if (typeof this.local.getBytesInUse === 'function') return this.local.getBytesInUse(null);
+    // Firefox before 144 cannot say. The cache is all but a sliver of it.
+    return (await this.loadCacheEntries()).reduce((sum, { bytes }) => sum + bytes, 0);
   }
 }

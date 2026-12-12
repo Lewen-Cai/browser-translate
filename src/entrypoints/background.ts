@@ -65,16 +65,6 @@ export default defineBackground(() => {
     }
     return false;
   });
-
-  chrome.alarms.create('cache-evict', { periodInMinutes: 60 });
-  chrome.alarms.onAlarm.addListener(async (alarm) => {
-    if (alarm.name === 'cache-evict') {
-      const data = await client.loadAppData();
-      if (data.settings.cacheEnabled) {
-        await new CacheStore(client, data.settings.cacheTTLDays).evictExpired();
-      }
-    }
-  });
 });
 
 async function handleTranslate(
@@ -142,7 +132,7 @@ async function handleTranslate(
       // not asking for the answer to go unremembered.
       const cached = msg.refresh
         ? undefined
-        : await new CacheStore(client, data.settings.cacheTTLDays).get(cacheKey);
+        : await new CacheStore(client).get(cacheKey);
       if (cached !== undefined) {
         const result = useMt ? { full: cached, format: 'text' as const } : validateSelectionResult(cached, msg.text, task);
         if (result) {
@@ -202,7 +192,7 @@ async function handleTranslate(
     }
 
     if (cacheKey && full && formulaTokensIntact(msg.text, full)) {
-      await new CacheStore(client, data.settings.cacheTTLDays).set(cacheKey, full);
+      await new CacheStore(client).set(cacheKey, full);
     }
 
     send({ type: 'translate:done', requestId: msg.requestId, full, format, cached: false });
@@ -357,7 +347,7 @@ async function handleTranslateBatch(
       return result.full;
     };
 
-    const cacheStore = new CacheStore(client, data.settings.cacheTTLDays);
+    const cacheStore = new CacheStore(client);
     const cacheEnabled = data.settings.cacheEnabled;
 
     const deps = {
