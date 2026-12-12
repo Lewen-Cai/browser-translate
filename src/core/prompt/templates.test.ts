@@ -42,7 +42,7 @@ describe('base prompt templates', () => {
   it('round trips the active template and literal prompt text through settings export', () => {
     const data = createDefaultAppData();
     data.settings.prompts = { activeId: template.id, templates: [template] };
-    const file = exportAppData(data, { includeKeys: false }, 1, '0.2.4');
+    const file = exportAppData(data, 1, '0.2.4');
     expect(readImportFile(JSON.parse(JSON.stringify(file)), '0.2.4').data.settings.prompts).toEqual(data.settings.prompts);
   });
 

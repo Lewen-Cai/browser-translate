@@ -8,12 +8,15 @@ import { SectionHeader } from '~/ui/components/SectionHeader';
 import { ResultBanner } from '~/ui/components/ResultBanner';
 import { useT } from '~/i18n';
 import {
-  compareProviders, defaultChoices, exportAppData, ImportError, mergeAppData, providersNeedingKey,
-  readImportFile, replaceAppData, type ImportedFile, type MergeChoices, type ProviderComparison,
+  checkImportFile, compareProviders, defaultChoices, exportAppData, ImportError, lockFile, mergeAppData,
+  providersNeedingKey, readImportFile, replaceAppData, unlockFile,
+  type ExportFile, type ImportedFile, type LockedFile, type MergeChoices, type ProviderComparison,
 } from '~/storage/transfer';
 import { PROVIDERS } from '~/core/providers/registry';
 import type { AppData } from '~/storage/schema';
+import { ExportPassword, ImportPassword } from './PasswordDialogs';
 import { ImportReview } from './ImportReview';
+import { randomPassword } from '~/core/crypto/passwordBox';
 
 interface Review {
   file: ImportedFile;
@@ -28,13 +31,19 @@ export function DataPage() {
   const update = useAppStore((s) => s.updateSettings);
   const t = useT();
   const [includeKeys, setIncludeKeys] = useState(false);
+  const [exportPassword, setExportPassword] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  /** An encrypted file waiting for its password. */
+  const [locked, setLocked] = useState<LockedFile | null>(null);
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
   const [review, setReview] = useState<Review | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const appVersion = chrome.runtime.getManifest().version;
 
-  function handleExport() {
-    const file = exportAppData(data, { includeKeys }, Date.now(), appVersion);
+  async function download(password: string) {
+    const file = await lockFile(exportAppData(data, Date.now(), appVersion, includeKeys), password);
+    setExportPassword(null);
     const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -50,6 +59,7 @@ export function DataPage() {
     const f = input.files?.[0];
     if (!f) return;
     setImportMsg(null);
+    setReview(null);
     try {
       let parsed: unknown;
       try {
@@ -57,15 +67,34 @@ export function DataPage() {
       } catch {
         throw new ImportError('invalid', 'Not JSON');
       }
-      const file = readImportFile(parsed, appVersion);
-      const comparisons = compareProviders(data, file.data);
-      setReview({ file, comparisons, choices: defaultChoices(comparisons) });
+      const file = checkImportFile(parsed, appVersion);
+      if (file.encrypted) setLocked(file);
+      else showReview(file);
     } catch (err) {
-      setReview(null);
       setImportMsg({ ok: false, text: `${t('importFailed')}: ${importErrorText(err)}` });
     } finally {
       input.value = ''; // allow re-importing the same file
     }
+  }
+
+  function showReview(readable: ExportFile) {
+    const file = readImportFile(readable, appVersion);
+    const comparisons = compareProviders(data, file.data);
+    setReview({ file, comparisons, choices: defaultChoices(comparisons) });
+  }
+
+  async function handleUnlock(file: LockedFile, password: string): Promise<boolean> {
+    const readable = await unlockFile(file, password);
+    if (!readable) return false;
+    // Cancelled while the password was being tried.
+    if (lockedRef.current !== file) return true;
+    setLocked(null);
+    try {
+      showReview(readable);
+    } catch (err) {
+      setImportMsg({ ok: false, text: `${t('importFailed')}: ${importErrorText(err)}` });
+    }
+    return true;
   }
 
   function importErrorText(err: unknown): string {
@@ -119,7 +148,8 @@ export function DataPage() {
       <section class="ap-settings-panel">
         <SectionHeader icon={Archive} label={t('sectionData')} description={t('dataSectionDesc')} />
         <div class="grid gap-3 sm:grid-cols-2">
-          <ActionTile icon={Download} title={t('exportSettings')} description={t('exportDesc')} onClick={handleExport} />
+          <ActionTile icon={Download} title={t('exportSettings')} description={t('exportDesc')}
+            onClick={() => setExportPassword(randomPassword())} />
           <ActionTile icon={Upload} title={t('importSettings')} description={t('importDesc')}
             onClick={() => fileRef.current?.click()} />
         </div>
@@ -128,7 +158,6 @@ export function DataPage() {
             checked={includeKeys}
             onChange={setIncludeKeys}
             label={t('includeApiKeys')}
-            description={includeKeys ? t('includeApiKeysWarning') : undefined}
           />
         </div>
         <input
@@ -138,6 +167,13 @@ export function DataPage() {
           class="hidden"
           onChange={handleImportFile}
         />
+        {exportPassword && (
+          <ExportPassword password={exportPassword} onExport={() => download(exportPassword)}
+            onCancel={() => setExportPassword(null)} />
+        )}
+        {locked && (
+          <ImportPassword onUnlock={(password) => handleUnlock(locked, password)} onCancel={() => setLocked(null)} />
+        )}
         {review && (
           <ImportReview
             file={review.file}

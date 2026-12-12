@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  exportAppData, readImportFile, EXPORT_FORMAT, ImportError,
+  checkImportFile, exportAppData, lockFile, readImportFile, unlockFile, EXPORT_FORMAT, ImportError, type LockedFile,
   compareProviders, defaultChoices, mergeAppData, replaceAppData, providersNeedingKey,
 } from './transfer';
 
@@ -35,8 +35,8 @@ function sample(): AppData {
 }
 
 describe('exportAppData', () => {
-  it('strips every key by default, from every provider', () => {
-    const file = exportAppData(sample(), { includeKeys: false }, 123, CURRENT);
+  it('leaves out every key, from every provider, unless asked', () => {
+    const file = exportAppData(sample(), 123, CURRENT);
     expect(file.format).toBe(EXPORT_FORMAT);
     expect(file.exportedAt).toBe(123);
     expect(file.data.providers.openai.apiKey).toBe('');
@@ -46,15 +46,9 @@ describe('exportAppData', () => {
     expect(file.data.providers.anthropic.enabled).toBe(true);
   });
 
-  it('keeps keys when includeKeys is true', () => {
-    const file = exportAppData(sample(), { includeKeys: true }, 123, CURRENT);
-    expect(file.data.providers.openai.apiKey).toBe('sk-openai');
-    expect(file.data.providers.anthropic.apiKey).toBe('sk-ant');
-  });
-
   it('does not mutate the store it exported from', () => {
     const data = sample();
-    exportAppData(data, { includeKeys: false }, 123, CURRENT);
+    exportAppData(data, 123, CURRENT);
     expect(data.providers.openai.apiKey).toBe('sk-openai');
   });
 });
@@ -82,7 +76,7 @@ describe('importAppData', () => {
   });
 
   it('round-trips providers, routing and settings', () => {
-    const exported = exportAppData(sample(), { includeKeys: true }, 123, CURRENT);
+    const exported = exportAppData(sample(), 123, CURRENT, true);
     const imported = importAppData(JSON.parse(JSON.stringify(exported)));
     expect(imported.settings.targetLanguage).toBe('en-US');
     expect(imported.settings.engines).toEqual({
@@ -142,9 +136,62 @@ describe('importAppData', () => {
   });
 });
 
+describe('encrypted files', () => {
+  async function lockedFile(includeKeys = true): Promise<LockedFile> {
+    const data = sample();
+    data.providers.local = { ...data.providers.local, baseUrl: 'http://192.0.2.7:8000/v1', model: 'my-model', models: ['my-model'], enabled: true };
+    const file = await lockFile(exportAppData(data, 123, CURRENT, includeKeys), 'k7wm2-abcde');
+    return JSON.parse(JSON.stringify(file));
+  }
+
+  it('gives away no key, server address or model, with or without keys in it', async () => {
+    for (const includeKeys of [true, false]) {
+      const text = JSON.stringify(await lockedFile(includeKeys));
+      for (const secret of ['sk-openai', '192.0.2.7', 'my-model', 'gpt-4o', 'providers']) expect(text).not.toContain(secret);
+    }
+  });
+
+  it('opens with the password, and only with it', async () => {
+    const file = checkImportFile(await lockedFile(), CURRENT) as LockedFile;
+    expect(await unlockFile(file, 'wrong')).toBeNull();
+    const { data } = readImportFile(await unlockFile(file, 'k7wm2-abcde'), CURRENT);
+    expect(data.providers.openai.apiKey).toBe('sk-openai');
+    expect(data.providers.local.baseUrl).toBe('http://192.0.2.7:8000/v1');
+  });
+
+  it('says at the top that it is encrypted, and is refused as it is', async () => {
+    const locked = await lockedFile();
+    expect(Object.keys(locked).slice(0, 2)).toEqual(['format', 'encrypted']);
+    expect(locked.encrypted).toBe(true);
+    expect(() => readImportFile(locked, CURRENT)).toThrow(ImportError);
+  });
+
+  it('refuses encrypted data that is not marked as such, rather than read it as empty settings', async () => {
+    const locked = await lockedFile();
+    for (const encrypted of [false, undefined, 'true']) {
+      expect(() => readImportFile({ ...locked, encrypted }, CURRENT)).toThrow(ImportError);
+    }
+    const broken = { ...locked.data, salt: undefined };
+    expect(() => readImportFile({ ...locked, encrypted: false, data: broken }, CURRENT)).toThrow(ImportError);
+  });
+
+  it('refuses a damaged or newer file before any password is asked for', async () => {
+    const locked = await lockedFile();
+    expect(() => checkImportFile({ ...locked, data: { salt: 'x' } }, CURRENT)).toThrow(ImportError);
+    expect(() => checkImportFile({ ...locked, appVersion: '9.0.0' }, CURRENT)).toThrow(/newer version/);
+  });
+
+  it('reads a file from v0.2.4, which does not say and has its keys readable', () => {
+    const old: Record<string, unknown> = { ...exportAppData(sample(), 123, CURRENT, true) };
+    delete old.encrypted;
+    expect(checkImportFile(old, CURRENT).encrypted).toBeFalsy();
+    expect(readImportFile(old, CURRENT).data.providers.openai.apiKey).toBe('sk-openai');
+  });
+});
+
 describe('versions', () => {
   it('writes the version of the extension that exported the file', () => {
-    const file = exportAppData(sample(), { includeKeys: false }, 1, '0.2.4');
+    const file = exportAppData(sample(), 1, '0.2.4');
     expect(file.appVersion).toBe('0.2.4');
     // No format number: v0.2.3 and earlier accept only `version: 1`, so they
     // turn this file away rather than read what they do not know.
@@ -152,14 +199,14 @@ describe('versions', () => {
   });
 
   it('reads a file from v0.2.3 or earlier, which carries no app version', () => {
-    const read = readImportFile({ format: EXPORT_FORMAT, version: 1, exportedAt: 5, data: {} }, CURRENT);
+    const read = readImportFile({ format: EXPORT_FORMAT, version: 1, exportedAt: 5, data: { settings: {} } }, CURRENT);
     expect(read.appVersion).toBeNull();
     expect(read.exportedAt).toBe(5);
   });
 
   it('reads a file from this version or an older one', () => {
     for (const v of ['0.2.4', '0.2.3', '0.1.0']) {
-      expect(readImportFile({ format: EXPORT_FORMAT, appVersion: v, exportedAt: 1, data: {} }, CURRENT).appVersion).toBe(v);
+      expect(readImportFile({ format: EXPORT_FORMAT, appVersion: v, exportedAt: 1, data: { settings: {} } }, CURRENT).appVersion).toBe(v);
     }
   });
 
@@ -279,7 +326,7 @@ describe('merging', () => {
   it('carries update checks switched off over to a new installation', () => {
     const old = createDefaultAppData();
     old.settings.checkUpdates = false;
-    const file = readImportFile(JSON.parse(JSON.stringify(exportAppData(old, { includeKeys: false }, 123, '0.2.5'))), '0.3.0').data;
+    const file = readImportFile(JSON.parse(JSON.stringify(exportAppData(old, 123, '0.2.5'))), '0.3.0').data;
     const fresh = createDefaultAppData();
     expect(replaceAppData(fresh, file).settings.checkUpdates).toBe(false);
     const choices = defaultChoices(compareProviders(fresh, file));
@@ -290,7 +337,7 @@ describe('merging', () => {
   it('never switches update checks back on', () => {
     const now = current();
     now.settings.checkUpdates = false;
-    const exported = JSON.parse(JSON.stringify(exportAppData(createDefaultAppData(), { includeKeys: false }, 123, '0.2.4')));
+    const exported = JSON.parse(JSON.stringify(exportAppData(createDefaultAppData(), 123, '0.2.4')));
     delete exported.data.settings.checkUpdates; // as a file from before the setting
     const file = readImportFile(exported, '0.2.5').data;
     expect(mergeAppData(now, file, defaultChoices(compareProviders(now, file))).settings.checkUpdates).toBe(false);
