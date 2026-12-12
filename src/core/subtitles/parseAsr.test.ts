@@ -3,11 +3,11 @@ import { isScrollingAsr, parseScrollingAsr } from './parseAsr';
 import { parseJson3 } from './parseJson3';
 
 /** One appending event carrying `words` at `tStartMs`, spaced 300ms apart. */
-function ev(tStartMs: number, words: string[]) {
+function ev(tStartMs: number, words: string[], gapMs = 300) {
   return {
     tStartMs,
     dDurationMs: 3000,
-    segs: words.map((utf8, i) => ({ utf8, tOffsetMs: i * 300 })),
+    segs: words.map((utf8, i) => ({ utf8, tOffsetMs: i * gapMs })),
   };
 }
 
@@ -37,6 +37,22 @@ describe('parseScrollingAsr', () => {
       'Hello there this is a test.',
       'And here is another.',
     ]);
+  });
+
+  it('puts words back together from broadcast captions, sent two letters at a time', () => {
+    const cues = parseScrollingAsr([
+      ev(0, ['Ro', 'ma', "n'", 's ', 'pa', 'no', 'ra', 'ma', ' c', 'an'], 33),
+      separator(900),
+      ev(1000, ['he', 'lp', '.'], 33),
+      separator(1900),
+      ev(2000, ['[M', 'us', 'ic', ']'], 33),
+    ]);
+    expect(cues.map((c) => c.text)).toEqual(["Roman's panorama can help."]);
+  });
+
+  it('still reads Japanese word by word in a track that has some spaces', () => {
+    const cues = parseScrollingAsr([ev(0, ['今日', 'は', ' NASA', 'の', '話']), separator(1500)]);
+    expect(cues.map((c) => c.text)).toEqual(['今日はNASAの話']);
   });
 
   it('keeps each cue timed from its first word', () => {

@@ -171,7 +171,9 @@ export default defineContentScript({
         };
       }).captions?.playerCaptionsTracklistRenderer;
       const captions = renderer?.captionTracks ?? [];
-      const isLive = Boolean((pr as { videoDetails?: { isLiveContent?: boolean } }).videoDetails?.isLiveContent);
+      // On air now. `isLiveContent` is also true of a finished stream's replay,
+      // which has its captions like any other video.
+      const isLive = Boolean((pr as { videoDetails?: { isLive?: boolean } }).videoDetails?.isLive);
 
       const tracks: CaptionTrack[] = (captions as Record<string, unknown>[])
         .filter((t) => typeof t.baseUrl === 'string')

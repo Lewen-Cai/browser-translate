@@ -19,6 +19,7 @@ const SENTENCE_END = /[.!?。！？…]['")\]]?$/;
 
 /** Sound annotations carry no meaning to translate and only cost requests. */
 const NOISE = /^[[(（【]?\s*(music|applause|laughter|音乐|掌声|笑声|拍手)\s*[\])）】]?$/i;
+const CJK_CHAR = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/;
 const NOISE_MARKS = /^[\s♪🎵♫～~]+$/u;
 
 interface AsrSeg { utf8?: string; tOffsetMs?: number }
@@ -41,22 +42,42 @@ export function parseScrollingAsr(events: unknown[]): Cue[] {
 
 function collectWords(events: AsrEvent[]): Word[] {
   const words: Word[] = [];
+  const spaced = carriesSpacing(events);
   for (const ev of events) {
     // Separator events only tell the player to break the line; their payload is
     // a newline, so there is nothing to collect from them.
     if (ev?.aAppend === 1) continue;
     if (typeof ev?.tStartMs !== 'number' || !Array.isArray(ev.segs)) continue;
+    const line: Word[] = [];
     for (const seg of ev.segs) {
       const text = seg?.utf8 ?? '';
       if (!text.trim()) continue;
-      // Sound annotations arrive as their own word and must be dropped here:
-      // left in place they would be swallowed into the next sentence, which
-      // is both wrong to translate and impossible to filter afterwards.
-      if (isNoise(text)) continue;
-      words.push({ text, startMs: ev.tStartMs + (seg.tOffsetMs ?? 0) });
+      const last = line[line.length - 1];
+      if (spaced && last && isMidWord(last.text, text)) last.text += text;
+      else line.push({ text, startMs: ev.tStartMs + (seg.tOffsetMs ?? 0) });
     }
+    // Sound annotations arrive as their own word and must be dropped here:
+    // left in place they would be swallowed into the next sentence, which
+    // is both wrong to translate and impossible to filter afterwards.
+    words.push(...line.filter((word) => !isNoise(word.text)));
   }
   return words;
+}
+
+/** Whether the track writes the spaces between its words itself. */
+function carriesSpacing(events: readonly AsrEvent[]): boolean {
+  return events.some((ev) => Array.isArray(ev?.segs) && ev.segs.slice(1).some((seg) => /^\s+\S/.test(seg?.utf8 ?? '')));
+}
+
+/**
+ * Whether `next` carries on the word `previous` ended in. Broadcast captions
+ * recorded with a live stream come two letters at a time ("Ro", "ma", "n's"),
+ * with a space only where a word begins. Scripts written without spaces say
+ * nothing by leaving one out.
+ */
+function isMidWord(previous: string, next: string): boolean {
+  return !/\s$/.test(previous) && !/^\s/.test(next)
+    && !CJK_CHAR.test(previous.slice(-1)) && !CJK_CHAR.test(next[0]!);
 }
 
 export function groupIntoSentences(words: readonly Word[], cjk: boolean): Cue[] {
