@@ -3,18 +3,22 @@
  * selection card's Shadow DOM). Namespaced under .bt-bilingual and defended
  * against page CSS with !important on the few critical properties. Injected once;
  * removed on teardown.
+ *
+ * A translation sits inside the element it translates and inherits its looks.
+ * The small top margin keeps it close to its source; the space below is the
+ * element's own.
  */
 export const PAGE_TRANSLATE_STYLE_ID = 'bt-page-translate-style';
 
 export const PAGE_TRANSLATE_CSS = `
 .bt-bilingual {
   display: block !important;
-  margin: 4px 0 8px 0 !important;
+  margin: 0.4em 0 0 !important;
   padding: 0 !important;
   color: inherit !important;
-  opacity: 0.82 !important;
-  font-size: inherit !important;
-  line-height: 1.5 !important;
+  font: inherit !important;
+  letter-spacing: normal !important;
+  overflow-wrap: anywhere;
   border: none !important;
   background: none !important;
 }
@@ -30,7 +34,8 @@ export const PAGE_TRANSLATE_CSS = `
 @keyframes bt-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 .bt-bilingual-error {
   color: #dc2626 !important;
-  font-size: 0.85em !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
   cursor: pointer;
 }
 .bt-bilingual-error:hover { text-decoration: underline; }

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  extractBlockText, extractRangeText, formulaTextAsPlain, isFormulaOnly, renderFormulaText,
+  extractBlockText, extractRangeText, formulaTextAsPlain, renderFormulaText,
 } from './formulas';
 
 /** KaTeX's shape: hidden MathML with the TeX in an annotation, then the visible copy. */
@@ -79,23 +79,11 @@ describe('extractBlockText', () => {
   it('reads text the old way when the page itself writes the token bracket', () => {
     const p = mount(`<p>The meaning ⟦1⟧ of a numeral is ${X_EQ_2}.</p>`).querySelector('p')!;
     expect(extractBlockText(p)).toEqual({ text: (p.textContent ?? '').trim(), formulas: [] });
-    expect(isFormulaOnly(p)).toBe(false);
-  });
-
-  it('counts an equation with only its number as formula-only', () => {
-    const p = mount(`<p>${katex('z', '<mi>z</mi>', 'z', true)} (1)</p>`).querySelector('p')!;
-    expect(isFormulaOnly(p)).toBe(true);
   });
 
   it('marks display formulas', () => {
-    const p = mount(`<p>${katex('z', '<mi>z</mi>', 'z', true)}</p>`).querySelector('p')!;
-    expect(isFormulaOnly(p)).toBe(true);
-  });
-
-  it('does not call a block with prose formula-only', () => {
-    const p = mount(`<p>We set ${X_EQ_2} here.</p>`).querySelector('p')!;
-    expect(isFormulaOnly(p)).toBe(false);
-    expect(isFormulaOnly(mount('<p>No math.</p>').querySelector('p')!)).toBe(false);
+    const p = mount(`<p>Then ${katex('z', '<mi>z</mi>', 'z', true)} follows.</p>`).querySelector('p')!;
+    expect(extractBlockText(p).formulas[0]?.display).toBe(true);
   });
 });
 

@@ -1,10 +1,8 @@
-import { isFormulaOnly } from '../math/formulas';
-
 const BLOCK_TAGS = new Set([
   'P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
   'TD', 'TH', 'BLOCKQUOTE', 'FIGCAPTION', 'DD', 'DT', 'CAPTION', 'SUMMARY',
 ]);
-const BLOCK_SELECTOR = Array.from(BLOCK_TAGS).join(',');
+export const BLOCK_SELECTOR = Array.from(BLOCK_TAGS).join(',');
 
 const SKIP_TAGS = new Set([
   'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'CANVAS',
@@ -13,21 +11,27 @@ const SKIP_TAGS = new Set([
 
 const MIN_TEXT_LEN = 3;
 
-function isSkippable(el: Element): boolean {
+export function isSkippable(el: Element): boolean {
   if (SKIP_TAGS.has(el.tagName)) return true;
   if (el.closest('[contenteditable="true"]')) return true;
   if (el.closest('code, pre, script, style, textarea')) return true;
   if (el.closest('.bt-bilingual')) return true;
-  if (el.closest('nav, header, footer, aside, [role="navigation"], [role="banner"], [role="contentinfo"], [role="complementary"]')) return true;
-  return false;
+  if (el.closest('nav, footer, aside, [role="navigation"], [role="banner"], [role="contentinfo"], [role="complementary"]')) return true;
+  // A header at the top of the page is chrome; one inside an article holds its title.
+  const header = el.closest('header');
+  return header !== null && !header.parentElement?.closest('article, main, section');
 }
 
-/** True if the element holds its own non-whitespace text directly (not only via child blocks). */
-function hasDirectText(el: Element): boolean {
+/** True if the element has text of its own, outside the blocks nested in it. */
+function hasOwnText(el: Element): boolean {
   let len = 0;
-  el.childNodes.forEach((n) => {
-    if (n.nodeType === Node.TEXT_NODE) len += (n.textContent ?? '').trim().length;
-  });
+  const visit = (node: Node): void => {
+    if (node.nodeType === Node.TEXT_NODE) len += (node as Text).data.trim().length;
+    else if (node.nodeType === Node.ELEMENT_NODE && !(node as Element).matches(BLOCK_SELECTOR)) {
+      node.childNodes.forEach(visit);
+    }
+  };
+  el.childNodes.forEach(visit);
   return len >= MIN_TEXT_LEN;
 }
 
@@ -36,33 +40,21 @@ function hasDirectText(el: Element): boolean {
  * code/editable/non-content nodes, already-injected bilingual nodes,
  * and whitespace-only/too-short text. Language never suppresses a request.
  *
- * Nesting: a PURE container block (has a block-tag descendant but no meaningful
- * direct text of its own — e.g. a <blockquote> wrapping a <p>) is skipped so the
- * inner block is translated instead. But a block that has BOTH its own direct
- * text AND a nested block (e.g. an <li> with lead-in text before a nested list)
- * IS collected, and its nested block descendants are marked covered so they are
- * not translated twice. This prevents the ancestor's direct text from being
- * silently dropped.
+ * Nesting: a block with no text outside its nested blocks (a <blockquote>
+ * wrapping a <p>) is skipped. One that has text of its own (an <li> with lead-in
+ * text before a nested list) is collected along with the nested blocks, and
+ * `readUnits` reads only its own part, if there is anything in it to translate.
  */
 export function collectBlocks(root: ParentNode): HTMLElement[] {
   // Prefer the main-content landmark so page chrome is excluded wholesale; fall
   // back to the given root (chrome is still filtered per-element in isSkippable).
   const scope: ParentNode = root.querySelector('main, [role="main"]') ?? root;
   const candidates: HTMLElement[] = [];
-  const covered = new Set<Element>();
   const all = scope.querySelectorAll<HTMLElement>(BLOCK_SELECTOR);
   all.forEach((el) => {
-    if (covered.has(el)) return;
     if (isSkippable(el)) return;
-    const text = (el.textContent ?? '').trim();
-    if (text.length < MIN_TEXT_LEN) return;
-    const hasBlockChild = el.querySelector(BLOCK_SELECTOR) !== null;
-    if (hasBlockChild && !hasDirectText(el)) return; // pure container — inner block handles it
-    if (isFormulaOnly(el)) return; // an equation on its own line has nothing to translate
+    if (!hasOwnText(el)) return;
     candidates.push(el);
-    if (hasBlockChild) {
-      el.querySelectorAll<HTMLElement>(BLOCK_SELECTOR).forEach((d) => covered.add(d));
-    }
   });
   return candidates;
 }

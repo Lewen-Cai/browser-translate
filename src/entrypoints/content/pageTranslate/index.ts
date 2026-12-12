@@ -1,7 +1,7 @@
 import { collectBlocks } from './collectBlocks';
 import { groupIntoBatches } from './scheduler';
 import { BilingualInjector } from './inject';
-import { extractBlockText } from '../math/formulas';
+import { readUnits, type TranslationUnit } from './units';
 import { translateBatch, isConfigError } from '~/messaging/client';
 
 const BATCH_LIMITS = { maxSegments: 8, maxChars: 2400 };
@@ -25,7 +25,7 @@ export interface PageTranslator {
 export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
   let on = false;
   const injector = new BilingualInjector(document);
-  const queued = new Set<HTMLElement>(); // visible, awaiting dispatch
+  const queued = new Set<TranslationUnit>(); // visible, awaiting dispatch
   const handled = new Set<HTMLElement>(); // observed (any state) — never re-observe
   let io: IntersectionObserver | null = null;
   let mo: MutationObserver | null = null;
@@ -50,9 +50,11 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
       if (!entry.isIntersecting) continue;
       const block = entry.target as HTMLElement;
       io.unobserve(block);
-      if (injector.has(block)) continue;
-      injector.placeLoading(block);
-      queued.add(block);
+      // Read everything before inserting anything: units hold positions in the page.
+      for (const unit of readUnits(block)) {
+        injector.placeLoading(unit);
+        queued.add(unit);
+      }
     }
     scheduleFlush();
   }
@@ -72,11 +74,11 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
     if (ready.length === 0) return;
     queued.clear();
 
-    const batches = groupIntoBatches(ready, (b) => (b.textContent ?? '').length, BATCH_LIMITS);
+    const batches = groupIntoBatches(ready, (u) => u.text.length, BATCH_LIMITS);
     for (const batch of batches) {
       if (inFlight >= MAX_IN_FLIGHT) {
         // re-queue the remainder; a later flush picks it up
-        batch.forEach((b) => queued.add(b));
+        batch.forEach((u) => queued.add(u));
         scheduleFlush();
         continue;
       }
@@ -84,33 +86,31 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
     }
   }
 
-  async function dispatch(blocks: HTMLElement[]) {
+  async function dispatch(units: TranslationUnit[]) {
     inFlight++;
     const myEpoch = epoch;
-    // Read now, not at render time: the formulas belong to the text that was sent.
-    const extracted = blocks.map(extractBlockText);
-    const segments = extracted.map((e) => e.text);
+    const targetLang = deps.getTargetLang();
     const requestId = `pageb-${Date.now()}-${++reqSeq}`;
     try {
       const translations = await translateBatch({
         type: 'translate:batch',
         requestId,
-        segments,
-        targetLang: deps.getTargetLang(),
+        segments: units.map((u) => u.text),
+        targetLang,
         surface: 'fullPage',
       });
       if (myEpoch !== epoch) return; // session was torn down (and maybe restarted) — drop stale result
-      blocks.forEach((b, i) => injector.setTranslation(b, translations[i] ?? '', extracted[i]?.formulas));
+      units.forEach((u, i) => injector.setTranslation(u, translations[i] ?? '', targetLang));
     } catch (e) {
       if (myEpoch !== epoch) return; // stale failure from a previous session — do not touch the live one
       // Say why — a configuration problem says what to change — rather than
       // a bare "failed".
       const message = deps.describeError?.(e)
         ?? (isConfigError(e) ? e.message : deps.strings.translateFailed);
-      blocks.forEach((b) => {
-        injector.setError(b, message, deps.strings.retry, () => {
-          injector.resetToLoading(b);
-          queued.add(b);
+      units.forEach((u) => {
+        injector.setError(u, message, deps.strings.retry, () => {
+          injector.resetToLoading(u);
+          queued.add(u);
           scheduleFlush();
         });
       });

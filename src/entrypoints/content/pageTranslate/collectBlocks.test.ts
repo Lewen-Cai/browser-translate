@@ -24,15 +24,6 @@ describe('collectBlocks', () => {
       .map((b) => b.tagName)).toEqual(['P']);
   });
 
-  it('skips a block holding only a formula, keeping prose around formulas', () => {
-    const formula = '<span class="katex"><span class="katex-mathml"><math><semantics><mi>x</mi>' +
-      '<annotation encoding="application/x-tex">x</annotation></semantics></math></span>' +
-      '<span class="katex-html" aria-hidden="true">x</span></span>';
-    const blocks = collect(`<p><span class="katex-display">${formula}</span></p><p>Here ${formula} is unknown.</p>`);
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0]!.textContent).toContain('is unknown');
-  });
-
   it('skips whitespace-only and too-short blocks', () => {
     const blocks = collect('<p>   </p><p>ok</p><p>This one is long enough to translate.</p>');
     expect(blocks).toHaveLength(1);
@@ -48,10 +39,9 @@ describe('collectBlocks', () => {
     expect(collect('<div><p>Inner paragraph text content here.</p></div>').map((b) => b.tagName)).toEqual(['P']);
   });
 
-  it('collects an ancestor with direct text AND a nested block without dropping content', () => {
-    const blocks = collect('<ul><li>Intro text before the nested list<ul><li>Nested item text here</li></ul></li></ul>');
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0]!.textContent).toContain('Intro text before');
+  it('collects a block with text of its own and the block nested in it', () => {
+    expect(collect('<ul><li id="a"><b>Intro text before the nested list</b><ul><li id="b">Nested item text here</li></ul></li></ul>')
+      .map((b) => b.id)).toEqual(['a', 'b']);
   });
 
   it('skips a pure container block in favour of its inner block', () => {
@@ -77,5 +67,10 @@ describe('collectBlocks', () => {
   it('skips chrome even inside the main landmark', () => {
     expect(collect('<main><nav><p>In-page TOC nav text.</p></nav><p>Real article body text here.</p></main>')
       .map((b) => b.textContent)).toEqual(['Real article body text here.']);
+  });
+
+  it("keeps an article's own header, which holds its title", () => {
+    expect(collect('<main><article><header><h1>The article title</h1></header><p>Real article body text.</p></article></main>')
+      .map((b) => b.tagName)).toEqual(['H1', 'P']);
   });
 });

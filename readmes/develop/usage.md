@@ -25,7 +25,7 @@ The card keeps a fixed size, set in **General**, where a live preview shows it o
 
 ## Full-page translation
 
-Translates page content in place, keeping originals above translations and generally excluding navigation, headers and footers. Translation progresses around the viewport as you scroll. Use the popup's **Translate full page** switch, or **Alt+A** in hotkey mode. Unsupported browser pages disable the switch; if the page was open before the extension loaded, the popup asks you to refresh it.
+Translates page content in place, keeping originals above translations and generally excluding navigation, site headers and footers. Each translation appears directly below its source in the same style. Where a display formula, picture, code block or nested list interrupts a paragraph or list item, the text before and after it is translated separately, and the formula or picture is not repeated. Text that is only code or numbers is left as it is. Translation progresses around the viewport as you scroll. Use the popup's **Translate full page** switch, or **Alt+A** in hotkey mode. Unsupported browser pages disable the switch; if the page was open before the extension loaded, the popup asks you to refresh it.
 
 ## Video subtitles
 

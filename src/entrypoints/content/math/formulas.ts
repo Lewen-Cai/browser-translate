@@ -28,6 +28,8 @@ const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
 const MATHML_NS = 'http://www.w3.org/1998/Math/MathML';
 
 export interface Formula {
+  /** The page's own element for it. */
+  source: Element;
   /** The TeX source, when the page kept one. */
   tex: string | null;
   /** The page's MathML for it, copied at render time. */
@@ -74,21 +76,32 @@ function texSource(root: Element): string | null {
   return null;
 }
 
-function describe(root: Element): Formula {
+function isDisplay(root: Element): boolean {
   const math = root.localName === 'math' ? root : root.querySelector('math');
-  const visible = root.querySelector('.katex-html') ?? math ?? root;
-  const display = math?.getAttribute('display') === 'block' ||
+  return math?.getAttribute('display') === 'block' ||
     root.closest('.katex-display') !== null ||
     root.matches('.MathJax_Display, .MathJax_SVG_Display, mjx-container[display="true"]') ||
     root.querySelector('.mwe-math-mathml-display') !== null;
+}
+
+/** Whether `el` is a formula, and if so one inside a sentence or on its own line. */
+export function formulaKind(el: Element): 'inline' | 'display' | null {
+  if (!el.matches(ROOT_SELECTOR)) return null;
+  return isDisplay(el) ? 'display' : 'inline';
+}
+
+function describe(root: Element): Formula {
+  const math = root.localName === 'math' ? root : root.querySelector('math');
+  const visible = root.querySelector('.katex-html') ?? math ?? root;
   // MathJax without assistive MathML draws its glyphs with CSS, leaving no
   // text; its speech label is then the only reading of the formula.
   const label = root.getAttribute('aria-label') ?? root.querySelector('[aria-label]')?.getAttribute('aria-label');
   return {
+    source: root,
     tex: texSource(root),
     math,
     text: ((visible.textContent ?? '').trim() || label || '').replace(/\s+/gu, ' ').trim(),
-    display,
+    display: isDisplay(root),
   };
 }
 
@@ -168,10 +181,11 @@ export function extractBlockText(block: Element): ExtractedText {
   return extracted ? settle(extracted) : { text: (block.textContent ?? '').trim(), formulas: [] };
 }
 
-/** True when a block holds formulas and nothing else worth translating. */
-export function isFormulaOnly(block: Element): boolean {
-  const extracted = containsFormula(block) ? serialize(block, null) : null;
-  return !!extracted && extracted.formulas.length > 0 && !hasProse(extracted.text);
+/** The text of one stretch of a page block, for a block translated in parts. */
+export function extractRunText(range: Range): ExtractedText {
+  const ancestor = range.commonAncestorContainer;
+  const scope = ancestor.nodeType === Node.ELEMENT_NODE ? ancestor as Element : ancestor.parentElement!;
+  return serialize(scope, range) ?? { text: range.toString().trim(), formulas: [] };
 }
 
 /**
@@ -242,12 +256,30 @@ function renderFormula(formula: Formula, doc: Document): Node {
 }
 
 /**
+ * The formula as the page itself draws it, for a translation placed in the page
+ * where the renderer's stylesheet and fonts apply. Ids must stay unique and are
+ * dropped: what refers to them still finds the original.
+ */
+export function cloneFormula(formula: Formula): Node {
+  const clone = formula.source.cloneNode(true) as Element;
+  clone.querySelectorAll('script').forEach((script) => script.remove());
+  for (const el of [clone, ...Array.from(clone.querySelectorAll('*'))]) {
+    for (const { name } of Array.from(el.attributes)) {
+      if (name === 'id' || name.startsWith('on')) el.removeAttribute(name);
+    }
+  }
+  return clone;
+}
+
+/**
  * Fill `target` with `text`, its tokens replaced by the formulas. Text goes in
  * as text nodes only: a model cannot add markup, it can only point at formulas
- * the page already had. `streaming` holds back a token still arriving.
+ * the page already had. `streaming` holds back a token still arriving; `render`
+ * decides how a formula is drawn.
  */
 export function renderFormulaText(
   target: Element, text: string, formulas: readonly Formula[], streaming = false,
+  render: (formula: Formula, doc: Document) => Node = renderFormula,
 ): void {
   const doc = target.ownerDocument;
   const parts = splitFormulaText(text, formulas.length, streaming);
@@ -256,7 +288,7 @@ export function renderFormulaText(
     return part?.kind === 'formula' && formulas[part.index]!.display;
   };
   const nodes = parts.map((part, i) => {
-    if (part.kind === 'formula') return renderFormula(formulas[part.index]!, doc);
+    if (part.kind === 'formula') return render(formulas[part.index]!, doc);
     // A display formula is its own line already; the line breaks around it
     // would add a blank line under `white-space: pre-wrap`.
     let value = part.text;
